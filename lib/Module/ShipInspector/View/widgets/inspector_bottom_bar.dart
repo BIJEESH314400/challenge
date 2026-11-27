@@ -12,11 +12,15 @@ class InspectorBottomBar extends StatelessWidget {
     required this.selected,
     required this.onClearSelection,
     required this.onMic,
+    this.onOpenDetails,
   });
 
   final PartInfo? selected;
   final VoidCallback onClearSelection;
   final VoidCallback onMic;
+
+  /// Tap on the card when a part is selected: reopen its info sheet.
+  final VoidCallback? onOpenDetails;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +29,11 @@ class InspectorBottomBar extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Expanded(
-          child: AnimatedSize(
+          // Tap the card to reopen the selected part's info sheet.
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onOpenDetails,
+            child: AnimatedSize(
             duration: const Duration(milliseconds: 200),
             alignment: Alignment.bottomCenter,
             child: Container(
@@ -78,6 +86,9 @@ class InspectorBottomBar extends StatelessWidget {
                     ),
                   ),
                   if (part != null)
+                    const Icon(Icons.expand_less_rounded,
+                        color: AppColors.cyanBright, semanticLabel: 'Details'),
+                  if (part != null)
                     IconButton(
                       tooltip: 'Clear selection',
                       onPressed: onClearSelection,
@@ -87,6 +98,7 @@ class InspectorBottomBar extends StatelessWidget {
                 ],
               ),
             ),
+          ),
           ),
         ),
         const SizedBox(width: 12),

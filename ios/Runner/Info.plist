@@ -2,6 +2,13 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- Evidence photos (image_picker) -->
+	<key>NSCameraUsageDescription</key>
+	<string>Take evidence photos for inspection records and findings.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose evidence photos for inspection records and findings.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Record video evidence and use voice commands.</string>
 	<!-- Lets the 3D viewer WebView load from the app's local asset server -->
 	<key>NSAppTransportSecurity</key>
 	<dict>

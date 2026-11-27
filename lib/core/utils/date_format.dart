@@ -15,4 +15,7 @@ class AppDateFormat {
   /// 26 Nov, 21:10
   static String dayTime(DateTime d) =>
       '${d.day} ${_months[d.month - 1]}, ${_two(d.hour)}:${_two(d.minute)}';
+
+  /// 27 Nov 2026, 10:42
+  static String dateTime(DateTime d) => '${date(d)}, ${_two(d.hour)}:${_two(d.minute)}';
 }

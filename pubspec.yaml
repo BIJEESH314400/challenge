@@ -19,6 +19,11 @@ dependencies:
 
   # Storage
   flutter_secure_storage: ^9.2.4
+  sqflite: ^2.4.1          # local database: inspection records, findings
+  path_provider: ^2.1.5    # app folder for saved evidence photos
+
+  # Evidence photos (camera / gallery)
+  image_picker: ^1.1.2
 
   # 3D viewer (three.js runs inside a WebView)
   webview_flutter: ^4.10.0

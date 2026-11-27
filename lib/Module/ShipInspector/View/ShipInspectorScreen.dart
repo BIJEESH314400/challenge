@@ -11,6 +11,7 @@ import '../../../core/services/local_asset_server.dart';
 import '../../../core/utils/appColor/appColor.dart';
 import '../../../core/utils/dependencyInjection/api_service_launcher.dart';
 import '../../MainShell/bloc/main_shell_cubit.dart';
+import '../../PartRecord/View/RecordInspectionScreen.dart';
 import '../Repository/viewer_bridge.dart';
 import '../bloc/inspector_bloc.dart';
 import '../bloc/inspector_event.dart';
@@ -20,6 +21,7 @@ import '../model/viewer_message.dart';
 import 'widgets/inspector_bottom_bar.dart';
 import 'widgets/inspector_loading_overlay.dart';
 import 'widgets/inspector_overlay_button.dart';
+import 'widgets/part_info_sheet.dart';
 import 'widgets/part_list_sheet.dart';
 
 /// 3D Inspector tab: three.js ship viewer in a WebView + Flutter overlays.
@@ -71,6 +73,10 @@ class _ShipInspectorView extends StatefulWidget {
 class _ShipInspectorScreenState extends State<_ShipInspectorView> {
   late final WebViewController _controller;
   late final InspectorBloc _bloc;
+
+  /// Checklist ticks per part id, kept while the inspector is open so
+  /// closing and reopening the info sheet doesn't lose them.
+  final Map<String, Set<String>> _ticks = {};
 
   @override
   void initState() {
@@ -125,16 +131,45 @@ class _ShipInspectorScreenState extends State<_ShipInspectorView> {
   Widget build(BuildContext context) {
     return BlocProvider.value(
       value: _bloc,
-      child: _InspectorView(controller: _controller, onRetry: _retry),
+      child: _InspectorView(
+        controller: _controller,
+        onRetry: _retry,
+        ticks: _ticks,
+      ),
     );
   }
 }
 
 class _InspectorView extends StatelessWidget {
-  const _InspectorView({required this.controller, required this.onRetry});
+  const _InspectorView({
+    required this.controller,
+    required this.onRetry,
+    required this.ticks,
+  });
 
   final WebViewController controller;
   final VoidCallback onRetry;
+  final Map<String, Set<String>> ticks;
+
+  /// Info sheet for the selected part -> Record Inspection / Add Finding.
+  Future<void> _openInfoSheet(BuildContext context, PartInfo part) async {
+    final Set<String> partTicks = ticks.putIfAbsent(part.id, () => <String>{});
+    final PartSheetResult? result = await PartInfoSheet.show(
+      context,
+      part: part,
+      ticks: partTicks,
+    );
+    if (result == null || !context.mounted) return;
+    switch (result.action) {
+      case PartSheetAction.recordInspection:
+        final bool? saved =
+            await RecordInspectionScreen.open(context, part, result.checklist);
+        // A saved record starts a fresh checklist next time.
+        if (saved == true) partTicks.clear();
+      case PartSheetAction.addFinding:
+        _comingSoon(context, 'Adding findings');
+    }
+  }
 
   Future<void> _openPartList(BuildContext context, InspectorState state) async {
     final PartCatalog? catalog = state.catalog;
@@ -156,9 +191,20 @@ class _InspectorView extends StatelessWidget {
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
-      child: BlocListener<InspectorBloc, InspectorState>(
-        listenWhen: (p, c) => c.engineRoomRequests > p.engineRoomRequests,
-        listener: (context, _) => _comingSoon(context, 'The engine room'),
+      child: MultiBlocListener(
+        listeners: [
+          BlocListener<InspectorBloc, InspectorState>(
+            listenWhen: (p, c) => c.engineRoomRequests > p.engineRoomRequests,
+            listener: (context, _) => _comingSoon(context, 'The engine room'),
+          ),
+          // A new part was selected (tap or part list): open its info sheet.
+          BlocListener<InspectorBloc, InspectorState>(
+            listenWhen: (p, c) =>
+                c.selected != null && c.selected?.id != p.selected?.id,
+            listener: (context, state) =>
+                _openInfoSheet(context, state.selected!),
+          ),
+        ],
         child: BlocBuilder<InspectorBloc, InspectorState>(
           builder: (context, state) {
             final InspectorBloc bloc = context.read<InspectorBloc>();
@@ -228,6 +274,9 @@ class _InspectorView extends StatelessWidget {
                       bottom: 16,
                       child: InspectorBottomBar(
                         selected: state.selected,
+                        onOpenDetails: state.selected == null
+                            ? null
+                            : () => _openInfoSheet(context, state.selected!),
                         onClearSelection: () => bloc.add(const SelectionCleared()),
                         onMic: () => _comingSoon(context, 'Voice control'),
                       ),
