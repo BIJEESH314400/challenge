@@ -1,0 +1,18 @@
+{
+  "users": [
+    {
+      "id": "U-1001",
+      "name": "Hendrik van der Berg",
+      "email": "h.vanderberg@nordicfleet.io",
+      "password": "Inspect#2026",
+      "role": "inspector"
+    },
+    {
+      "id": "U-2001",
+      "name": "Sana Rao",
+      "email": "s.rao@nordicfleet.io",
+      "password": "Supervise#2026",
+      "role": "supervisor"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+/// App-wide constants and storage keys.
+class Config {
+  Config._();
+
+  static const String appName = 'MarineInspect 3D';
+  static const String appSubtitle = 'Vessel & Engine Room Inspector';
+  static const String appVersion = 'v1.0.0';
+
+  /// Minimum time the splash stays visible (so the branding is readable).
+  static const Duration splashMinDuration = Duration(milliseconds: 2400);
+
+  /// Email domains shown as "Valid fleet domain verified" on login.
+  static const List<String> fleetDomains = [
+    'nordicfleet.io',
+    'marineinspect.io',
+  ];
+
+  /// Demo accounts (also in assets/data/mock_users.json).
+  static const String demoInspectorEmail = 'h.vanderberg@nordicfleet.io';
+  static const String demoInspectorPassword = 'Inspect#2026';
+  static const String demoSupervisorEmail = 's.rao@nordicfleet.io';
+  static const String demoSupervisorPassword = 'Supervise#2026';
+
+  // Secure storage keys
+  static const String keyToken = 'auth_token';
+  static const String keyUser = 'auth_user';
+  static const String keyThemeIsDark = 'app_theme_is_dark';
+}

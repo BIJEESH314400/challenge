@@ -1,23 +1,33 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:math' as math;
+import 'dart:ui' show PathMetric;
 
-import '../theme/app_theme.dart';
+import 'package:flutter/material.dart';
 
-/// Rounded square emblem displaying the 3D wireframe cube and vessel bow icon.
+import '../core/utils/appColor/appColor.dart';
+
+/// App logo: rounded square with a cyan 3D hexagon cube and a white ship bow.
+///
+/// The three `*Progress` values (0.0 - 1.0) let the splash animate the logo
+/// drawing itself. Other screens leave them at 1.0 (fully drawn, static).
 class MarineInspectLogo extends StatelessWidget {
   const MarineInspectLogo({
     super.key,
-    this.size = 84,
-    this.borderRadius = 22,
-    this.backgroundColor = AppColors.marineBadgeFill,
-    this.borderColor,
-    this.boxShadow,
+    this.size = 80,
+    this.borderRadius = 20,
+    this.backgroundColor = AppColors.logoFill,
+    this.borderColor = AppColors.logoBorder,
+    this.cubeProgress = 1,
+    this.innerProgress = 1,
+    this.bowProgress = 1,
   });
 
   final double size;
   final double borderRadius;
   final Color backgroundColor;
   final Color? borderColor;
-  final List<BoxShadow>? boxShadow;
+  final double cubeProgress;
+  final double innerProgress;
+  final double bowProgress;
 
   @override
   Widget build(BuildContext context) {
@@ -28,80 +38,111 @@ class MarineInspectLogo extends StatelessWidget {
         color: backgroundColor,
         borderRadius: BorderRadius.circular(borderRadius),
         border: borderColor != null ? Border.all(color: borderColor!) : null,
-        boxShadow: boxShadow,
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33000000),
+            blurRadius: 24,
+            offset: Offset(0, 10),
+          ),
+        ],
       ),
-      child: Center(
-        child: SizedBox(
-          width: size * 0.56,
-          height: size * 0.56,
-          child: CustomPaint(painter: _MarineInspectMarkPainter()),
+      child: CustomPaint(
+        painter: MarineLogoPainter(
+          cubeProgress: cubeProgress,
+          innerProgress: innerProgress,
+          bowProgress: bowProgress,
         ),
       ),
     );
   }
 }
 
-class _MarineInspectMarkPainter extends CustomPainter {
+/// Draws the logo. Each part is traced along its path up to its progress.
+class MarineLogoPainter extends CustomPainter {
+  MarineLogoPainter({
+    this.cubeProgress = 1,
+    this.innerProgress = 1,
+    this.bowProgress = 1,
+  });
+
+  final double cubeProgress;
+  final double innerProgress;
+  final double bowProgress;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final double w = size.width;
-    final double h = size.height;
+    final double s = size.width;
+    final Offset c = Offset(s / 2, s / 2);
+    final double r = s * 0.27;
 
-    final Paint cubePaint = Paint()
+    // 1. Hexagon cube outline (cyan)
+    final List<Offset> hex = List.generate(6, (i) {
+      final double a = math.pi / 6 + i * math.pi / 3 - math.pi / 2;
+      return Offset(c.dx + r * math.cos(a), c.dy + r * math.sin(a));
+    });
+    final Paint cube = Paint()
       ..color = AppColors.cyanBright
       ..style = PaintingStyle.stroke
-      ..strokeWidth = (size.width * 0.065).clamp(1.6, 3.2)
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
+      ..strokeWidth = s * 0.03
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round;
+    _drawTraced(canvas, Path()..addPolygon(hex, true), cube, cubeProgress);
 
-    // Isometric hexagon vertices for the 3D digital-twin cube frame.
-    final Offset top = Offset(w * 0.50, h * 0.05);
-    final Offset topRight = Offset(w * 0.90, h * 0.27);
-    final Offset bottomRight = Offset(w * 0.90, h * 0.72);
-    final Offset bottom = Offset(w * 0.50, h * 0.94);
-    final Offset bottomLeft = Offset(w * 0.10, h * 0.72);
-    final Offset topLeft = Offset(w * 0.10, h * 0.27);
-    final Offset center = Offset(w * 0.50, h * 0.49);
+    // 2. Inner cube edges (fade in)
+    if (innerProgress > 0) {
+      final Paint inner = Paint()
+        ..color = AppColors.cyanBright.withValues(alpha: 0.45 * innerProgress)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = s * 0.018;
+      final Offset mid = Offset(c.dx, c.dy - r * 0.05);
+      canvas.drawLine(hex[5], mid, inner);
+      canvas.drawLine(hex[1], mid, inner);
+      canvas.drawLine(Offset(c.dx, c.dy - r), mid, inner);
+    }
 
-    final Path outerHexagon = Path()
-      ..moveTo(top.dx, top.dy)
-      ..lineTo(topRight.dx, topRight.dy)
-      ..lineTo(bottomRight.dx, bottomRight.dy)
-      ..lineTo(bottom.dx, bottom.dy)
-      ..lineTo(bottomLeft.dx, bottomLeft.dy)
-      ..lineTo(topLeft.dx, topLeft.dy)
-      ..close();
-
-    canvas.drawPath(outerHexagon, cubePaint);
-
-    // Inner isometric cube edges behind the vessel bow silhouette.
-    canvas.drawLine(topLeft, center, cubePaint);
-    canvas.drawLine(topRight, center, cubePaint);
-    canvas.drawLine(center, Offset(w * 0.50, h * 0.62), cubePaint);
-
-    final Paint vesselPaint = Paint()
+    // 3. Ship bow (white) - hull outline then keel line
+    final Paint bow = Paint()
       ..color = Colors.white
-      ..style = PaintingStyle.fill;
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = s * 0.028
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round;
+    final Offset tip = Offset(c.dx, c.dy - r * 0.62);
+    final Path hull = Path()
+      ..moveTo(tip.dx, tip.dy)
+      ..lineTo(c.dx - r * 0.42, c.dy + r * 0.38)
+      ..quadraticBezierTo(
+          c.dx, c.dy + r * 0.62, c.dx + r * 0.42, c.dy + r * 0.38)
+      ..close()
+      ..moveTo(tip.dx, tip.dy)
+      ..lineTo(c.dx, c.dy + r * 0.5);
+    _drawTraced(canvas, hull, bow, bowProgress);
+  }
 
-    // Stylized front-facing ship bridge & hull seated inside the cube base.
-    final Path vesselPath = Path()
-      // Superstructure / bridge
-      ..moveTo(w * 0.38, h * 0.50)
-      ..lineTo(w * 0.62, h * 0.50)
-      ..lineTo(w * 0.66, h * 0.60)
-      ..lineTo(w * 0.78, h * 0.60)
-      // Right hull taper
-      ..lineTo(w * 0.67, h * 0.80)
-      ..lineTo(w * 0.50, h * 0.86)
-      // Left hull taper
-      ..lineTo(w * 0.33, h * 0.80)
-      ..lineTo(w * 0.22, h * 0.60)
-      ..lineTo(w * 0.34, h * 0.60)
-      ..close();
-
-    canvas.drawPath(vesselPath, vesselPaint);
+  /// Draws only the first [progress] fraction of [path] (line-drawing effect).
+  void _drawTraced(Canvas canvas, Path path, Paint paint, double progress) {
+    if (progress <= 0) return;
+    if (progress >= 1) {
+      canvas.drawPath(path, paint);
+      return;
+    }
+    final List<PathMetric> metrics = path.computeMetrics().toList();
+    final double total =
+        metrics.fold(0.0, (sum, m) => sum + m.length);
+    double remaining = total * progress;
+    final Path partial = Path();
+    for (final PathMetric m in metrics) {
+      if (remaining <= 0) break;
+      final double len = math.min(remaining, m.length);
+      partial.addPath(m.extractPath(0, len), Offset.zero);
+      remaining -= len;
+    }
+    canvas.drawPath(partial, paint);
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant MarineLogoPainter old) =>
+      old.cubeProgress != cubeProgress ||
+      old.innerProgress != innerProgress ||
+      old.bowProgress != bowProgress;
 }

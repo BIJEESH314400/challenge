@@ -1,33 +1,54 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'screens/splash_screen.dart';
+import 'core/config/config.dart';
+import 'core/routes/app_navigation.dart';
+import 'core/routes/app_route_observer.dart';
+import 'core/utils/dependencyInjection/api_service_launcher.dart';
+import 'Module/Splash/View/SplashScreen.dart';
+import 'theme/ThemeCubit.dart';
 import 'theme/app_theme.dart';
+import 'theme/theme_state.dart';
 
-void main() {
-  runApp(const MarineInspectApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+  ]);
+
+  // 1. Dependency injection (GetIt)
+  APIServiceLauncher();
+
+  runApp(
+    MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (_) => ThemeCubit()),
+      ],
+      child: const MarineInspectApp(),
+    ),
+  );
 }
 
-/// Root widget for the MarineInspect 3D application.
 class MarineInspectApp extends StatelessWidget {
-  const MarineInspectApp({
-    super.key,
-    this.splashDuration = const Duration(milliseconds: 2400),
-    this.autoNavigateFromSplash = true,
-  });
-
-  final Duration splashDuration;
-  final bool autoNavigateFromSplash;
+  const MarineInspectApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'MarineInspect 3D',
-      debugShowCheckedModeBanner: false,
-      theme: buildMarineInspectTheme(),
-      home: SplashScreen(
-        loadingDuration: splashDuration,
-        autoNavigate: autoNavigateFromSplash,
-      ),
+    return BlocBuilder<ThemeCubit, ThemeState>(
+      builder: (context, themeState) {
+        return MaterialApp(
+          navigatorKey: appNavigatorKey,
+          navigatorObservers: [appRouteObserver],
+          title: Config.appName,
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: themeState.themeMode,
+          home: const SplashScreen(),
+        );
+      },
     );
   }
 }

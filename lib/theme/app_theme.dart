@@ -1,71 +1,65 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
-/// Shared color tokens and theme configuration for MarineInspect 3D.
-abstract final class AppColors {
-  static const Color marineDark = Color(0xFF083E59);
-  static const Color marinePrimary = Color(0xFF0A4866);
-  static const Color marineTop = Color(0xFF0B4E6E);
-  static const Color marineButton = Color(0xFF0A4A68);
-  static const Color marineBadgeFill = Color(0xFF1F5D7A);
-  static const Color marinePillFill = Color(0xFF135574);
-  static const Color marinePillBorder = Color(0xFF286C8C);
+import '../core/utils/appColor/appColor.dart';
 
-  static const Color cyanAccent = Color(0xFF29B6F6);
-  static const Color cyanBright = Color(0xFF38BDF8);
-  static const Color splashSubtitle = Color(0xFFB3D0DF);
+/// Material 3 light and dark themes.
+class AppTheme {
+  AppTheme._();
 
-  static const Color surfaceWhite = Color(0xFFFFFFFF);
-  static const Color surfaceInput = Color(0xFFF8FAFC);
-  static const Color textPrimary = Color(0xFF0F172A);
-  static const Color textLabel = Color(0xFF334155);
-  static const Color textMuted = Color(0xFF64748B);
-  static const Color borderSubtle = Color(0xFFE2E8F0);
-  static const Color borderInput = Color(0xFFCBD5E1);
+  static const String fontFamily = 'Poppins';
 
-  static const Color verifiedGreen = Color(0xFF16A34A);
-  static const Color verifiedGreenBorder = Color(0xFF22C55E);
-  static const Color errorRed = Color(0xFFDC2626);
-  static const Color supervisorBlue = Color(0xFF0284C7);
-}
+  static ThemeData get lightTheme => _build(Brightness.light);
 
-/// Builds the application Material theme aligned with MarineInspect 3D branding.
-ThemeData buildMarineInspectTheme() {
-  return ThemeData(
-    useMaterial3: true,
-    scaffoldBackgroundColor: AppColors.surfaceWhite,
-    colorScheme: ColorScheme.fromSeed(
+  static ThemeData get darkTheme => _build(Brightness.dark);
+
+  static ThemeData _build(Brightness brightness) {
+    final bool isDark = brightness == Brightness.dark;
+
+    final ColorScheme scheme = ColorScheme.fromSeed(
       seedColor: AppColors.marinePrimary,
-      primary: AppColors.marineButton,
+      brightness: brightness,
+      // Light: deep marine buttons with white text.
+      // Dark: bright cyan buttons with dark text (as in the design).
+      primary: isDark ? AppColors.cyanBright : AppColors.marinePrimary,
+      onPrimary: isDark ? AppColors.darkBackground : Colors.white,
       secondary: AppColors.cyanAccent,
-      surface: AppColors.surfaceWhite,
-    ),
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: AppColors.surfaceInput,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.borderSubtle),
+      surface: isDark ? AppColors.darkSurface : AppColors.surfaceWhite,
+      onSurface: isDark ? Colors.white : AppColors.textPrimary,
+      onSurfaceVariant: isDark ? AppColors.darkTextMuted : AppColors.textMuted,
+      outline: isDark ? AppColors.darkBorder : AppColors.borderSubtle,
+      error: AppColors.fail,
+    );
+
+    OutlineInputBorder border(Color color, [double width = 1]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: BorderSide(color: color, width: width),
+        );
+
+    return ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      colorScheme: scheme,
+      fontFamily: fontFamily,
+      scaffoldBackgroundColor:
+          isDark ? AppColors.darkBackground : AppColors.surfaceWhite,
+      // 48 dp minimum touch targets
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: isDark ? AppColors.darkSurface : AppColors.surfaceInput,
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        hintStyle: TextStyle(color: scheme.onSurfaceVariant),
+        prefixIconColor: scheme.onSurfaceVariant,
+        suffixIconColor: scheme.onSurfaceVariant,
+        border: border(scheme.outline),
+        enabledBorder: border(scheme.outline),
+        disabledBorder: border(scheme.outline.withValues(alpha: 0.5)),
+        focusedBorder: border(scheme.primary, 1.5),
+        errorBorder: border(AppColors.fail, 1.2),
+        focusedErrorBorder: border(AppColors.fail, 1.5),
       ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.borderSubtle),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: AppColors.marineButton,
-          width: 1.5,
-        ),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.errorRed, width: 1.5),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.errorRed, width: 1.5),
-      ),
-    ),
-  );
+    );
+  }
 }
