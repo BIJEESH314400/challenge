@@ -1,0 +1,104 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/config/config.dart';
+import '../../../../core/utils/appColor/appColor.dart';
+import '../../model/part_catalog.dart';
+import 'part_category_icon.dart';
+
+/// Bottom of the 3D view: vessel / selection card + mic button.
+class InspectorBottomBar extends StatelessWidget {
+  const InspectorBottomBar({
+    super.key,
+    required this.selected,
+    required this.onClearSelection,
+    required this.onMic,
+  });
+
+  final PartInfo? selected;
+  final VoidCallback onClearSelection;
+  final VoidCallback onMic;
+
+  @override
+  Widget build(BuildContext context) {
+    final PartInfo? part = selected;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(
+          child: AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            alignment: Alignment.bottomCenter,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+              decoration: BoxDecoration(
+                color: AppColors.darkSurface.withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: part != null ? AppColors.cyanBright : AppColors.darkBorder,
+                ),
+              ),
+              child: Row(
+                children: [
+                  if (part != null) ...[
+                    Icon(partCategoryIcon(part.category),
+                        color: AppColors.cyanBright, size: 22),
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          Config.vesselName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          // Design: "4 Open Findings • Crane Selected".
+                          // Findings count is added with the Findings module.
+                          part != null
+                              ? '${part.name} selected'
+                              : 'Tap a part to inspect it',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 11.5,
+                            color: AppColors.cyanBright,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (part != null)
+                    IconButton(
+                      tooltip: 'Clear selection',
+                      onPressed: onClearSelection,
+                      icon: const Icon(Icons.close_rounded,
+                          color: AppColors.darkTextMuted),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        FloatingActionButton(
+          heroTag: 'inspector_mic',
+          tooltip: 'Voice commands',
+          backgroundColor: AppColors.cyanBright,
+          foregroundColor: AppColors.darkBackground,
+          onPressed: onMic,
+          child: const Icon(Icons.mic_rounded),
+        ),
+      ],
+    );
+  }
+}

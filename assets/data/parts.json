@@ -1,0 +1,2081 @@
+{
+  "version": 1,
+  "source": "container-ship.glb",
+  "checklists": {
+    "container": [
+      "Doors open, close and seal correctly",
+      "Locking bars and cam keepers secure",
+      "No dents, holes or structural damage",
+      "Corner castings intact, lashing points secure",
+      "CSC safety approval plate present and valid"
+    ],
+    "crane": [
+      "Wire ropes free of broken wires and kinks",
+      "Hook, safety latch and swivel in good condition",
+      "Limit switches and emergency stop working",
+      "Boom and tower structure free of cracks and corrosion",
+      "Operator cabin glass, wipers and controls OK",
+      "Load test certificate in date"
+    ],
+    "anchor_chain": [
+      "Links free of excessive wear, cracks or deformation",
+      "Studs secure in stud-link chain",
+      "Shackles and swivel in good condition",
+      "Chain stopper holding correctly"
+    ],
+    "windlass": [
+      "Brake band and lining condition",
+      "Gypsy wheel and clutch engage smoothly",
+      "Hydraulic or electric drive free of leaks",
+      "Foundation bolts tight, no corrosion"
+    ],
+    "anchor": [
+      "Flukes and shank free of cracks or bending",
+      "Anchor stows correctly in the hawse pipe",
+      "Anchor shackle and pin secure"
+    ],
+    "mooring": [
+      "Mooring winch brake holds under load",
+      "Chain and fittings free of wear or corrosion",
+      "Hooks and fairleads smooth, no sharp edges",
+      "Foundation welds intact"
+    ],
+    "lifeboat": [
+      "Hull and canopy free of damage",
+      "Davit, falls and release hook operational",
+      "Engine starts and runs",
+      "Equipment and rations complete and in date",
+      "Securing gripes and launching instructions in place"
+    ],
+    "walkway": [
+      "Non-slip surface intact",
+      "Guard rails and stanchions secure",
+      "Lighting working",
+      "Clear of obstructions and trip hazards"
+    ],
+    "fitting": [
+      "Securely fastened, no loose bolts",
+      "Coating intact, no corrosion",
+      "No cracks or deformation"
+    ],
+    "hull": [
+      "Shell plating free of dents and cracks",
+      "Coating and anti-fouling condition",
+      "Draft marks and load line clearly visible",
+      "No leaks or signs of water ingress"
+    ],
+    "deck": [
+      "Deck plating free of corrosion and buckling",
+      "Drainage and scuppers clear",
+      "Deck markings visible"
+    ],
+    "hatch": [
+      "Hatch cover seals and gaskets intact",
+      "Cleats and securing devices working",
+      "Container base fittings and twist-lock sockets OK",
+      "Weathertightness (hose test) satisfactory"
+    ],
+    "superstructure": [
+      "External doors weathertight",
+      "Windows and portholes intact",
+      "Fire doors and escape routes clear",
+      "Navigation lights and antennas secure"
+    ],
+    "handrail": [
+      "Rails continuous, no missing sections",
+      "Stanchions firmly welded",
+      "No sharp edges or corrosion"
+    ],
+    "propeller": [
+      "Blades free of cracks, bends and cavitation damage",
+      "Propeller nut and locking device secure",
+      "Stern tube seal free of oil leaks",
+      "Shaft rotates freely, no abnormal vibration"
+    ],
+    "default": [
+      "Visual condition acceptable",
+      "Securely fastened",
+      "No corrosion or damage"
+    ]
+  },
+  "rules": [
+    {
+      "prefix": "Red_Container",
+      "name": "Red Container {n}",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Area",
+      "checklist": "container"
+    },
+    {
+      "prefix": "Red_Door",
+      "name": "Red Container Door {n}",
+      "category": "Cargo Containers",
+      "assembly": "Container",
+      "checklist": "container"
+    },
+    {
+      "prefix": "Red_Container_Locks",
+      "name": "Red Container Lock Bars {n}",
+      "category": "Cargo Containers",
+      "assembly": "Container",
+      "checklist": "container"
+    },
+    {
+      "prefix": "Blue_Container",
+      "name": "Blue Container {n}",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Area",
+      "checklist": "container"
+    },
+    {
+      "prefix": "Blue_Door",
+      "name": "Blue Container Door {n}",
+      "category": "Cargo Containers",
+      "assembly": "Container",
+      "checklist": "container"
+    },
+    {
+      "prefix": "Blue_Container_Locks",
+      "name": "Blue Container Lock Bars {n}",
+      "category": "Cargo Containers",
+      "assembly": "Container",
+      "checklist": "container"
+    },
+    {
+      "prefix": "Gray_Container",
+      "name": "Gray Container {n}",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Area",
+      "checklist": "container"
+    },
+    {
+      "prefix": "Gray_Door",
+      "name": "Gray Container Door {n}",
+      "category": "Cargo Containers",
+      "assembly": "Container",
+      "checklist": "container"
+    },
+    {
+      "prefix": "Gray_Container_Locks",
+      "name": "Gray Container Lock Bars {n}",
+      "category": "Cargo Containers",
+      "assembly": "Container",
+      "checklist": "container"
+    },
+    {
+      "prefix": "Green_Container",
+      "name": "Green Container {n}",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Area",
+      "checklist": "container"
+    },
+    {
+      "prefix": "Green_Door",
+      "name": "Green Container Door {n}",
+      "category": "Cargo Containers",
+      "assembly": "Container",
+      "checklist": "container"
+    },
+    {
+      "prefix": "Green_Container_Locks",
+      "name": "Green Container Lock Bars {n}",
+      "category": "Cargo Containers",
+      "assembly": "Container",
+      "checklist": "container"
+    },
+    {
+      "prefix": "Yellow_Container",
+      "name": "Yellow Container {n}",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Area",
+      "checklist": "container"
+    },
+    {
+      "prefix": "Yellow_Door",
+      "name": "Yellow Container Door {n}",
+      "category": "Cargo Containers",
+      "assembly": "Container",
+      "checklist": "container"
+    },
+    {
+      "prefix": "Yellow_Container_Locks",
+      "name": "Yellow Container Lock Bars {n}",
+      "category": "Cargo Containers",
+      "assembly": "Container",
+      "checklist": "container"
+    },
+    {
+      "prefix": "Tower_",
+      "name": "Crane Tower {n}",
+      "category": "Cargo Handling",
+      "assembly": "Gantry Crane",
+      "checklist": "crane"
+    },
+    {
+      "prefix": "Upper_Crane_Part",
+      "name": "Crane Boom {n}",
+      "category": "Cargo Handling",
+      "assembly": "Gantry Crane",
+      "checklist": "crane"
+    },
+    {
+      "prefix": "Upper_Metal_Parts",
+      "name": "Crane Boom Steelwork {n}",
+      "category": "Cargo Handling",
+      "assembly": "Gantry Crane",
+      "checklist": "crane"
+    },
+    {
+      "prefix": "Crane_Car",
+      "name": "Crane Trolley {n}",
+      "category": "Cargo Handling",
+      "assembly": "Gantry Crane",
+      "checklist": "crane"
+    },
+    {
+      "prefix": "Crane_Glass",
+      "name": "Crane Cabin Glass {n}",
+      "category": "Cargo Handling",
+      "assembly": "Gantry Crane",
+      "checklist": "crane"
+    },
+    {
+      "prefix": "Crane_Levels",
+      "name": "Crane Platforms {n}",
+      "category": "Cargo Handling",
+      "assembly": "Gantry Crane",
+      "checklist": "crane"
+    },
+    {
+      "prefix": "Crane_Hooks",
+      "name": "Crane Hook Block {n}",
+      "category": "Cargo Handling",
+      "assembly": "Gantry Crane",
+      "checklist": "crane"
+    },
+    {
+      "prefix": "Crane_Hook",
+      "name": "Mooring Hook {n}",
+      "category": "Mooring & Anchoring",
+      "assembly": "Mooring Station",
+      "checklist": "mooring"
+    },
+    {
+      "prefix": "Chainsss",
+      "name": "Anchor Chain Link {n}",
+      "category": "Mooring & Anchoring",
+      "assembly": "Anchor Chain",
+      "checklist": "anchor_chain"
+    },
+    {
+      "prefix": "chains",
+      "name": "Anchor Chain Link {n}",
+      "category": "Mooring & Anchoring",
+      "assembly": "Anchor Chain",
+      "checklist": "anchor_chain"
+    },
+    {
+      "prefix": "Chain_",
+      "name": "Mooring Chain {n}",
+      "category": "Mooring & Anchoring",
+      "assembly": "Mooring Station",
+      "checklist": "mooring"
+    },
+    {
+      "prefix": "Chains_",
+      "name": "Mooring Chain {n}",
+      "category": "Mooring & Anchoring",
+      "assembly": "Mooring Station",
+      "checklist": "mooring"
+    },
+    {
+      "prefix": "Anchor_Winch",
+      "name": "Anchor Windlass {n}",
+      "category": "Mooring & Anchoring",
+      "assembly": "Forecastle",
+      "checklist": "windlass"
+    },
+    {
+      "prefix": "Ship_Anchor",
+      "name": "Anchor {n}",
+      "category": "Mooring & Anchoring",
+      "assembly": "Forecastle",
+      "checklist": "anchor"
+    },
+    {
+      "prefix": "Life_Boat_",
+      "name": "Lifeboat {n}",
+      "category": "Life-Saving Appliances",
+      "assembly": "Boat Deck",
+      "checklist": "lifeboat"
+    },
+    {
+      "prefix": "Corridor_",
+      "name": "Cross-deck Walkway {n}",
+      "category": "Access & Walkways",
+      "assembly": "Main Deck",
+      "checklist": "walkway"
+    },
+    {
+      "prefix": "Help",
+      "name": "Hull Fitting {n}",
+      "category": "Hull Fittings",
+      "assembly": "Hull",
+      "checklist": "fitting"
+    }
+  ],
+  "overrides": {
+    "Anchor_Winch": {
+      "name": "Starboard Anchor Windlass"
+    },
+    "Anchor_Winch001": {
+      "name": "Port Anchor Windlass"
+    },
+    "Board": {
+      "name": "Main Deck",
+      "category": "Hull & Structure",
+      "assembly": "Ship Structure",
+      "checklist": "deck"
+    },
+    "Container_Base": {
+      "name": "Hatch Covers & Container Base",
+      "category": "Hull & Structure",
+      "assembly": "Cargo Area",
+      "checklist": "hatch"
+    },
+    "Crane_Hook004": {
+      "name": "Crane Hook Block 2",
+      "category": "Cargo Handling",
+      "assembly": "Gantry Crane",
+      "checklist": "crane"
+    },
+    "Help": {
+      "assembly": "Accommodation Block"
+    },
+    "Help001": {
+      "assembly": "Accommodation Block"
+    },
+    "Help002": {
+      "assembly": "Accommodation Block"
+    },
+    "Help003": {
+      "assembly": "Accommodation Block"
+    },
+    "Help004": {
+      "assembly": "Accommodation Block"
+    },
+    "Help005": {
+      "assembly": "Accommodation Block"
+    },
+    "Help006": {
+      "assembly": "Accommodation Block"
+    },
+    "Help007": {
+      "assembly": "Accommodation Block"
+    },
+    "Help008": {
+      "assembly": "Accommodation Block"
+    },
+    "Help009": {
+      "assembly": "Accommodation Block"
+    },
+    "Help010": {
+      "assembly": "Accommodation Block"
+    },
+    "Help011": {
+      "assembly": "Accommodation Block"
+    },
+    "Help012": {
+      "assembly": "Accommodation Block"
+    },
+    "Help013": {
+      "assembly": "Accommodation Block"
+    },
+    "Help014": {
+      "assembly": "Accommodation Block"
+    },
+    "Help015": {
+      "assembly": "Accommodation Block"
+    },
+    "Help016": {
+      "assembly": "Accommodation Block"
+    },
+    "Help017": {
+      "assembly": "Accommodation Block"
+    },
+    "Help018": {
+      "assembly": "Hull · Port Side"
+    },
+    "Help019": {
+      "assembly": "Hull · Port Side"
+    },
+    "Help020": {
+      "assembly": "Hull · Port Side"
+    },
+    "Help021": {
+      "assembly": "Hull · Port Side"
+    },
+    "Help022": {
+      "assembly": "Hull · Port Side"
+    },
+    "Help023": {
+      "assembly": "Hull · Port Side"
+    },
+    "Help024": {
+      "assembly": "Hull · Port Side"
+    },
+    "Help025": {
+      "assembly": "Hull · Port Side"
+    },
+    "Help026": {
+      "assembly": "Hull · Port Side"
+    },
+    "Help027": {
+      "assembly": "Hull · Port Side"
+    },
+    "Help028": {
+      "assembly": "Hull · Port Side"
+    },
+    "Help029": {
+      "assembly": "Hull · Port Side"
+    },
+    "Help030": {
+      "assembly": "Hull · Starboard Side"
+    },
+    "Help031": {
+      "assembly": "Hull · Starboard Side"
+    },
+    "Help032": {
+      "assembly": "Hull · Starboard Side"
+    },
+    "Help033": {
+      "assembly": "Hull · Starboard Side"
+    },
+    "Help034": {
+      "assembly": "Hull · Starboard Side"
+    },
+    "Help035": {
+      "assembly": "Hull · Starboard Side"
+    },
+    "Help036": {
+      "assembly": "Hull · Starboard Side"
+    },
+    "Help037": {
+      "assembly": "Hull · Starboard Side"
+    },
+    "Help038": {
+      "assembly": "Hull · Starboard Side"
+    },
+    "Help039": {
+      "assembly": "Hull · Starboard Side"
+    },
+    "Help040": {
+      "assembly": "Hull · Starboard Side"
+    },
+    "Help041": {
+      "assembly": "Hull · Starboard Side"
+    },
+    "Life_Boat_002": {
+      "assembly": "Boat Deck · Starboard"
+    },
+    "Life_Boat_003": {
+      "assembly": "Boat Deck · Starboard"
+    },
+    "Life_Boat_004": {
+      "assembly": "Boat Deck · Port"
+    },
+    "Life_Boat_005": {
+      "assembly": "Boat Deck · Port"
+    },
+    "Life_Boat_006": {
+      "assembly": "Boat Deck · Port"
+    },
+    "Life_Boat_007": {
+      "assembly": "Boat Deck · Starboard"
+    },
+    "Life_Boat_008": {
+      "name": "Rescue Boat",
+      "assembly": "Accommodation Block · Stern"
+    },
+    "Mashine02": {
+      "name": "Propeller",
+      "category": "Propulsion",
+      "assembly": "Stern · Shaft Line",
+      "checklist": "propeller"
+    },
+    "Ship_Anchor001": {
+      "name": "Starboard Bow Anchor"
+    },
+    "Ship_Anchor002": {
+      "name": "Port Bow Anchor"
+    },
+    "Ship_Body": {
+      "name": "Hull",
+      "category": "Hull & Structure",
+      "assembly": "Ship Structure",
+      "checklist": "hull"
+    },
+    "Ship_Building": {
+      "name": "Accommodation Block",
+      "category": "Superstructure",
+      "assembly": "Aft Superstructure",
+      "checklist": "superstructure"
+    },
+    "Ship_Handrail": {
+      "name": "Deck Handrails",
+      "category": "Safety",
+      "assembly": "Main Deck",
+      "checklist": "handrail"
+    }
+  },
+  "groups": [
+    {
+      "id": "container-red-01",
+      "name": "Red Container 1",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 1 · Row 1 · Tier 1",
+      "checklist": "container",
+      "primary": "Red_Container034",
+      "members": [
+        "Red_Container034",
+        "Red_Container_Locks034",
+        "Red_Door_069",
+        "Red_Door_070"
+      ]
+    },
+    {
+      "id": "container-red-02",
+      "name": "Red Container 2",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 1 · Row 1 · Tier 2",
+      "checklist": "container",
+      "primary": "Red_Container032",
+      "members": [
+        "Red_Container032",
+        "Red_Container_Locks032",
+        "Red_Door_062",
+        "Red_Door_068"
+      ]
+    },
+    {
+      "id": "container-red-03",
+      "name": "Red Container 3",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 1 · Row 4 · Tier 1",
+      "checklist": "container",
+      "primary": "Red_Container035",
+      "members": [
+        "Red_Container035",
+        "Red_Container_Locks035",
+        "Red_Door_071",
+        "Red_Door_072"
+      ]
+    },
+    {
+      "id": "container-red-04",
+      "name": "Red Container 4",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 1 · Row 4 · Tier 2",
+      "checklist": "container",
+      "primary": "Red_Container033",
+      "members": [
+        "Red_Container033",
+        "Red_Container_Locks031",
+        "Red_Door_063",
+        "Red_Door_064"
+      ]
+    },
+    {
+      "id": "container-red-05",
+      "name": "Red Container 5",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 1 · Row 4 · Tier 3",
+      "checklist": "container",
+      "primary": "Red_Container031",
+      "members": [
+        "Red_Container031",
+        "Red_Container_Locks033",
+        "Red_Door_061",
+        "Red_Door_066"
+      ]
+    },
+    {
+      "id": "container-red-06",
+      "name": "Red Container 6",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 2 · Row 1 · Tier 1",
+      "checklist": "container",
+      "primary": "Red_Container028",
+      "members": [
+        "Red_Container028",
+        "Red_Container_Locks028",
+        "Red_Door_057",
+        "Red_Door_058"
+      ]
+    },
+    {
+      "id": "container-red-07",
+      "name": "Red Container 7",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 2 · Row 1 · Tier 2",
+      "checklist": "container",
+      "primary": "Red_Container026",
+      "members": [
+        "Red_Container026",
+        "Red_Container_Locks026",
+        "Red_Door_050",
+        "Red_Door_056"
+      ]
+    },
+    {
+      "id": "container-red-08",
+      "name": "Red Container 8",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 2 · Row 4 · Tier 1",
+      "checklist": "container",
+      "primary": "Red_Container029",
+      "members": [
+        "Red_Container029",
+        "Red_Container_Locks029",
+        "Red_Door_059",
+        "Red_Door_060"
+      ]
+    },
+    {
+      "id": "container-red-09",
+      "name": "Red Container 9",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 2 · Row 4 · Tier 2",
+      "checklist": "container",
+      "primary": "Red_Container027",
+      "members": [
+        "Red_Container027",
+        "Red_Container_Locks025",
+        "Red_Door_051",
+        "Red_Door_052"
+      ]
+    },
+    {
+      "id": "container-red-10",
+      "name": "Red Container 10",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 2 · Row 4 · Tier 3",
+      "checklist": "container",
+      "primary": "Red_Container025",
+      "members": [
+        "Red_Container025",
+        "Red_Container_Locks027",
+        "Red_Door_049",
+        "Red_Door_054"
+      ]
+    },
+    {
+      "id": "container-red-11",
+      "name": "Red Container 11",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 3 · Row 1 · Tier 1",
+      "checklist": "container",
+      "primary": "Red_Container022",
+      "members": [
+        "Red_Container022",
+        "Red_Container_Locks022",
+        "Red_Door_045",
+        "Red_Door_046"
+      ]
+    },
+    {
+      "id": "container-red-12",
+      "name": "Red Container 12",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 3 · Row 1 · Tier 2",
+      "checklist": "container",
+      "primary": "Red_Container020",
+      "members": [
+        "Red_Container020",
+        "Red_Container_Locks020",
+        "Red_Door_038",
+        "Red_Door_044"
+      ]
+    },
+    {
+      "id": "container-red-13",
+      "name": "Red Container 13",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 3 · Row 1 · Tier 3",
+      "checklist": "container",
+      "primary": "Red_Container018",
+      "members": [
+        "Red_Container018",
+        "Red_Container_Locks018",
+        "Red_Door_041",
+        "Red_Door_043"
+      ]
+    },
+    {
+      "id": "container-red-14",
+      "name": "Red Container 14",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 3 · Row 4 · Tier 1",
+      "checklist": "container",
+      "primary": "Red_Container023",
+      "members": [
+        "Red_Container023",
+        "Red_Container_Locks023",
+        "Red_Door_047",
+        "Red_Door_048"
+      ]
+    },
+    {
+      "id": "container-red-15",
+      "name": "Red Container 15",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 3 · Row 4 · Tier 2",
+      "checklist": "container",
+      "primary": "Red_Container021",
+      "members": [
+        "Red_Container021",
+        "Red_Container_Locks019",
+        "Red_Door_039",
+        "Red_Door_040"
+      ]
+    },
+    {
+      "id": "container-red-16",
+      "name": "Red Container 16",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 3 · Row 4 · Tier 3",
+      "checklist": "container",
+      "primary": "Red_Container019",
+      "members": [
+        "Red_Container019",
+        "Red_Container_Locks021",
+        "Red_Door_037",
+        "Red_Door_042"
+      ]
+    },
+    {
+      "id": "container-red-17",
+      "name": "Red Container 17",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 4 · Row 1 · Tier 1",
+      "checklist": "container",
+      "primary": "Red_Container001",
+      "members": [
+        "Red_Container001",
+        "Red_Container_Locks001",
+        "Red_Door_003",
+        "Red_Door_004"
+      ]
+    },
+    {
+      "id": "container-red-18",
+      "name": "Red Container 18",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 4 · Row 1 · Tier 2",
+      "checklist": "container",
+      "primary": "Red_Container003",
+      "members": [
+        "Red_Container003",
+        "Red_Container_Locks003",
+        "Red_Door_006",
+        "Red_Door_007"
+      ]
+    },
+    {
+      "id": "container-red-19",
+      "name": "Red Container 19",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 4 · Row 3 · Tier 3",
+      "checklist": "container",
+      "primary": "Red_Container005",
+      "members": [
+        "Red_Container005",
+        "Red_Container_Locks005",
+        "Red_Door_010",
+        "Red_Door_011"
+      ]
+    },
+    {
+      "id": "container-red-20",
+      "name": "Red Container 20",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 4 · Row 4 · Tier 1",
+      "checklist": "container",
+      "primary": "Red_Container",
+      "members": [
+        "Red_Container",
+        "Red_Container_Locks",
+        "Red_Door_01",
+        "Red_Door_02"
+      ]
+    },
+    {
+      "id": "container-red-21",
+      "name": "Red Container 21",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 4 · Row 4 · Tier 2",
+      "checklist": "container",
+      "primary": "Red_Container002",
+      "members": [
+        "Red_Container002",
+        "Red_Container_Locks002",
+        "Red_Door_005",
+        "Red_Door_008"
+      ]
+    },
+    {
+      "id": "container-red-22",
+      "name": "Red Container 22",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 4 · Row 5 · Tier 3",
+      "checklist": "container",
+      "primary": "Red_Container004",
+      "members": [
+        "Red_Container004",
+        "Red_Container_Locks004",
+        "Red_Door_009",
+        "Red_Door_012"
+      ]
+    },
+    {
+      "id": "container-red-23",
+      "name": "Red Container 23",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 5 · Row 1 · Tier 1",
+      "checklist": "container",
+      "primary": "Red_Container010",
+      "members": [
+        "Red_Container010",
+        "Red_Container_Locks010",
+        "Red_Door_021",
+        "Red_Door_022"
+      ]
+    },
+    {
+      "id": "container-red-24",
+      "name": "Red Container 24",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 5 · Row 1 · Tier 2",
+      "checklist": "container",
+      "primary": "Red_Container008",
+      "members": [
+        "Red_Container008",
+        "Red_Container_Locks008",
+        "Red_Door_014",
+        "Red_Door_020"
+      ]
+    },
+    {
+      "id": "container-red-25",
+      "name": "Red Container 25",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 5 · Row 1 · Tier 3",
+      "checklist": "container",
+      "primary": "Red_Container006",
+      "members": [
+        "Red_Container006",
+        "Red_Container_Locks006",
+        "Red_Door_017",
+        "Red_Door_019"
+      ]
+    },
+    {
+      "id": "container-red-26",
+      "name": "Red Container 26",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 5 · Row 4 · Tier 1",
+      "checklist": "container",
+      "primary": "Red_Container011",
+      "members": [
+        "Red_Container011",
+        "Red_Container_Locks011",
+        "Red_Door_023",
+        "Red_Door_024"
+      ]
+    },
+    {
+      "id": "container-red-27",
+      "name": "Red Container 27",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 5 · Row 4 · Tier 2",
+      "checklist": "container",
+      "primary": "Red_Container009",
+      "members": [
+        "Red_Container009",
+        "Red_Container_Locks007",
+        "Red_Door_015",
+        "Red_Door_016"
+      ]
+    },
+    {
+      "id": "container-red-28",
+      "name": "Red Container 28",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 5 · Row 4 · Tier 3",
+      "checklist": "container",
+      "primary": "Red_Container007",
+      "members": [
+        "Red_Container007",
+        "Red_Container_Locks009",
+        "Red_Door_013",
+        "Red_Door_018"
+      ]
+    },
+    {
+      "id": "container-red-29",
+      "name": "Red Container 29",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 6 · Row 1 · Tier 1",
+      "checklist": "container",
+      "primary": "Red_Container016",
+      "members": [
+        "Red_Container016",
+        "Red_Container_Locks016",
+        "Red_Door_033",
+        "Red_Door_034"
+      ]
+    },
+    {
+      "id": "container-red-30",
+      "name": "Red Container 30",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 6 · Row 1 · Tier 2",
+      "checklist": "container",
+      "primary": "Red_Container014",
+      "members": [
+        "Red_Container014",
+        "Red_Container_Locks014",
+        "Red_Door_026",
+        "Red_Door_032"
+      ]
+    },
+    {
+      "id": "container-red-31",
+      "name": "Red Container 31",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 6 · Row 1 · Tier 3",
+      "checklist": "container",
+      "primary": "Red_Container012",
+      "members": [
+        "Red_Container012",
+        "Red_Container_Locks012",
+        "Red_Door_029",
+        "Red_Door_031"
+      ]
+    },
+    {
+      "id": "container-red-32",
+      "name": "Red Container 32",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 6 · Row 4 · Tier 1",
+      "checklist": "container",
+      "primary": "Red_Container017",
+      "members": [
+        "Red_Container017",
+        "Red_Container_Locks017",
+        "Red_Door_035",
+        "Red_Door_036"
+      ]
+    },
+    {
+      "id": "container-red-33",
+      "name": "Red Container 33",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 6 · Row 4 · Tier 2",
+      "checklist": "container",
+      "primary": "Red_Container015",
+      "members": [
+        "Red_Container015",
+        "Red_Container_Locks013",
+        "Red_Door_027",
+        "Red_Door_028"
+      ]
+    },
+    {
+      "id": "container-red-34",
+      "name": "Red Container 34",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 6 · Row 4 · Tier 3",
+      "checklist": "container",
+      "primary": "Red_Container013",
+      "members": [
+        "Red_Container013",
+        "Red_Container_Locks015",
+        "Red_Door_025",
+        "Red_Door_030"
+      ]
+    },
+    {
+      "id": "container-blue-01",
+      "name": "Blue Container 1",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 1 · Row 2 · Tier 1",
+      "checklist": "container",
+      "primary": "Blue_Container036",
+      "members": [
+        "Blue_Container036",
+        "Blue_Container_Locks036",
+        "Blue_Door_071",
+        "Blue_Door_072"
+      ]
+    },
+    {
+      "id": "container-blue-02",
+      "name": "Blue Container 2",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 1 · Row 2 · Tier 2",
+      "checklist": "container",
+      "primary": "Blue_Container032",
+      "members": [
+        "Blue_Container032",
+        "Blue_Container_Locks032",
+        "Blue_Door_064",
+        "Blue_Door_065"
+      ]
+    },
+    {
+      "id": "container-blue-03",
+      "name": "Blue Container 3",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 1 · Row 2 · Tier 3",
+      "checklist": "container",
+      "primary": "Blue_Container031",
+      "members": [
+        "Blue_Container031",
+        "Blue_Container_Locks031",
+        "Blue_Door_067",
+        "Blue_Door_069",
+        "Red_Container_Locks030"
+      ]
+    },
+    {
+      "id": "container-blue-04",
+      "name": "Blue Container 4",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 1 · Row 5 · Tier 1",
+      "checklist": "container",
+      "primary": "Blue_Container035",
+      "members": [
+        "Blue_Container035",
+        "Blue_Container_Locks035",
+        "Blue_Door_073",
+        "Blue_Door_074"
+      ]
+    },
+    {
+      "id": "container-blue-05",
+      "name": "Blue Container 5",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 1 · Row 5 · Tier 2",
+      "checklist": "container",
+      "primary": "Blue_Container033",
+      "members": [
+        "Blue_Container033",
+        "Blue_Container_Locks034",
+        "Blue_Door_068",
+        "Blue_Door_070"
+      ]
+    },
+    {
+      "id": "container-blue-06",
+      "name": "Blue Container 6",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 1 · Row 5 · Tier 3",
+      "checklist": "container",
+      "primary": "Blue_Container034",
+      "members": [
+        "Blue_Container034",
+        "Blue_Container_Locks033",
+        "Blue_Door_063",
+        "Blue_Door_066"
+      ]
+    },
+    {
+      "id": "container-blue-07",
+      "name": "Blue Container 7",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 2 · Row 2 · Tier 1",
+      "checklist": "container",
+      "primary": "Blue_Container030",
+      "members": [
+        "Blue_Container030",
+        "Blue_Container_Locks030",
+        "Blue_Door_059",
+        "Blue_Door_060"
+      ]
+    },
+    {
+      "id": "container-blue-08",
+      "name": "Blue Container 8",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 2 · Row 2 · Tier 2",
+      "checklist": "container",
+      "primary": "Blue_Container026",
+      "members": [
+        "Blue_Container026",
+        "Blue_Container_Locks026",
+        "Blue_Door_052",
+        "Blue_Door_053"
+      ]
+    },
+    {
+      "id": "container-blue-09",
+      "name": "Blue Container 9",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 2 · Row 2 · Tier 3",
+      "checklist": "container",
+      "primary": "Blue_Container025",
+      "members": [
+        "Blue_Container025",
+        "Blue_Container_Locks025",
+        "Blue_Door_055",
+        "Blue_Door_057",
+        "Red_Container_Locks024"
+      ]
+    },
+    {
+      "id": "container-blue-10",
+      "name": "Blue Container 10",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 2 · Row 5 · Tier 1",
+      "checklist": "container",
+      "primary": "Blue_Container029",
+      "members": [
+        "Blue_Container029",
+        "Blue_Container_Locks029",
+        "Blue_Door_061",
+        "Blue_Door_062"
+      ]
+    },
+    {
+      "id": "container-blue-11",
+      "name": "Blue Container 11",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 2 · Row 5 · Tier 2",
+      "checklist": "container",
+      "primary": "Blue_Container027",
+      "members": [
+        "Blue_Container027",
+        "Blue_Container_Locks028",
+        "Blue_Door_056",
+        "Blue_Door_058"
+      ]
+    },
+    {
+      "id": "container-blue-12",
+      "name": "Blue Container 12",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 2 · Row 5 · Tier 3",
+      "checklist": "container",
+      "primary": "Blue_Container028",
+      "members": [
+        "Blue_Container028",
+        "Blue_Container_Locks027",
+        "Blue_Door_051",
+        "Blue_Door_054"
+      ]
+    },
+    {
+      "id": "container-blue-13",
+      "name": "Blue Container 13",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 3 · Row 2 · Tier 1",
+      "checklist": "container",
+      "primary": "Blue_Container024",
+      "members": [
+        "Blue_Container024",
+        "Blue_Container_Locks024",
+        "Blue_Door_047",
+        "Blue_Door_048"
+      ]
+    },
+    {
+      "id": "container-blue-14",
+      "name": "Blue Container 14",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 3 · Row 2 · Tier 2",
+      "checklist": "container",
+      "primary": "Blue_Container020",
+      "members": [
+        "Blue_Container020",
+        "Blue_Container_Locks020",
+        "Blue_Door_040",
+        "Blue_Door_041"
+      ]
+    },
+    {
+      "id": "container-blue-15",
+      "name": "Blue Container 15",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 3 · Row 2 · Tier 3",
+      "checklist": "container",
+      "primary": "Blue_Container019",
+      "members": [
+        "Blue_Container019",
+        "Blue_Container_Locks019",
+        "Blue_Door_043",
+        "Blue_Door_045"
+      ]
+    },
+    {
+      "id": "container-blue-16",
+      "name": "Blue Container 16",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 3 · Row 5 · Tier 1",
+      "checklist": "container",
+      "primary": "Blue_Container023",
+      "members": [
+        "Blue_Container023",
+        "Blue_Container_Locks023",
+        "Blue_Door_049",
+        "Blue_Door_050"
+      ]
+    },
+    {
+      "id": "container-blue-17",
+      "name": "Blue Container 17",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 3 · Row 5 · Tier 2",
+      "checklist": "container",
+      "primary": "Blue_Container021",
+      "members": [
+        "Blue_Container021",
+        "Blue_Container_Locks022",
+        "Blue_Door_044",
+        "Blue_Door_046"
+      ]
+    },
+    {
+      "id": "container-blue-18",
+      "name": "Blue Container 18",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 4 · Row 2 · Tier 1",
+      "checklist": "container",
+      "primary": "Blue_Container002",
+      "members": [
+        "Blue_Container002",
+        "Blue_Container_Locks002",
+        "Blue_Door_005",
+        "Blue_Door_006"
+      ]
+    },
+    {
+      "id": "container-blue-19",
+      "name": "Blue Container 19",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 4 · Row 2 · Tier 2",
+      "checklist": "container",
+      "primary": "Blue_Container004",
+      "members": [
+        "Blue_Container004",
+        "Blue_Container_Locks004",
+        "Blue_Door_009",
+        "Blue_Door_010"
+      ]
+    },
+    {
+      "id": "container-blue-20",
+      "name": "Blue Container 20",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 4 · Row 4 · Tier 3",
+      "checklist": "container",
+      "primary": "Blue_Container006",
+      "members": [
+        "Blue_Container006",
+        "Blue_Container_Locks006",
+        "Blue_Door_013",
+        "Blue_Door_014"
+      ]
+    },
+    {
+      "id": "container-blue-21",
+      "name": "Blue Container 21",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 4 · Row 5 · Tier 1",
+      "checklist": "container",
+      "primary": "Blue_Container001",
+      "members": [
+        "Blue_Container001",
+        "Blue_Container_Locks001",
+        "Blue_Door_003",
+        "Blue_Door_004"
+      ]
+    },
+    {
+      "id": "container-blue-22",
+      "name": "Blue Container 22",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 4 · Row 5 · Tier 2",
+      "checklist": "container",
+      "primary": "Blue_Container003",
+      "members": [
+        "Blue_Container003",
+        "Blue_Container_Locks003",
+        "Blue_Door_007",
+        "Blue_Door_008"
+      ]
+    },
+    {
+      "id": "container-blue-23",
+      "name": "Blue Container 23",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 5 · Row 2 · Tier 1",
+      "checklist": "container",
+      "primary": "Blue_Container012",
+      "members": [
+        "Blue_Container012",
+        "Blue_Container_Locks012",
+        "Blue_Door_023",
+        "Blue_Door_024"
+      ]
+    },
+    {
+      "id": "container-blue-24",
+      "name": "Blue Container 24",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 5 · Row 2 · Tier 2",
+      "checklist": "container",
+      "primary": "Blue_Container008",
+      "members": [
+        "Blue_Container008",
+        "Blue_Container_Locks008",
+        "Blue_Door_016",
+        "Blue_Door_017"
+      ]
+    },
+    {
+      "id": "container-blue-25",
+      "name": "Blue Container 25",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 5 · Row 2 · Tier 3",
+      "checklist": "container",
+      "primary": "Blue_Container007",
+      "members": [
+        "Blue_Container007",
+        "Blue_Container_Locks007",
+        "Blue_Door_019",
+        "Blue_Door_021"
+      ]
+    },
+    {
+      "id": "container-blue-26",
+      "name": "Blue Container 26",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 5 · Row 5 · Tier 1",
+      "checklist": "container",
+      "primary": "Blue_Container011",
+      "members": [
+        "Blue_Container011",
+        "Blue_Container_Locks011",
+        "Blue_Door_025",
+        "Blue_Door_026"
+      ]
+    },
+    {
+      "id": "container-blue-27",
+      "name": "Blue Container 27",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 5 · Row 5 · Tier 2",
+      "checklist": "container",
+      "primary": "Blue_Container009",
+      "members": [
+        "Blue_Container009",
+        "Blue_Container_Locks010",
+        "Blue_Door_020",
+        "Blue_Door_022"
+      ]
+    },
+    {
+      "id": "container-blue-28",
+      "name": "Blue Container 28",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 5 · Row 5 · Tier 3",
+      "checklist": "container",
+      "primary": "Blue_Container010",
+      "members": [
+        "Blue_Container010",
+        "Blue_Container_Locks009",
+        "Blue_Door_015",
+        "Blue_Door_018"
+      ]
+    },
+    {
+      "id": "container-blue-29",
+      "name": "Blue Container 29",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 6 · Row 2 · Tier 1",
+      "checklist": "container",
+      "primary": "Blue_Container018",
+      "members": [
+        "Blue_Container018",
+        "Blue_Container_Locks018",
+        "Blue_Door_035",
+        "Blue_Door_036"
+      ]
+    },
+    {
+      "id": "container-blue-30",
+      "name": "Blue Container 30",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 6 · Row 2 · Tier 2",
+      "checklist": "container",
+      "primary": "Blue_Container014",
+      "members": [
+        "Blue_Container014",
+        "Blue_Container_Locks014",
+        "Blue_Door_028",
+        "Blue_Door_029"
+      ]
+    },
+    {
+      "id": "container-blue-31",
+      "name": "Blue Container 31",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 6 · Row 2 · Tier 3",
+      "checklist": "container",
+      "primary": "Blue_Container013",
+      "members": [
+        "Blue_Container013",
+        "Blue_Container_Locks013",
+        "Blue_Door_031",
+        "Blue_Door_033"
+      ]
+    },
+    {
+      "id": "container-blue-32",
+      "name": "Blue Container 32",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 6 · Row 5 · Tier 1",
+      "checklist": "container",
+      "primary": "Blue_Container017",
+      "members": [
+        "Blue_Container017",
+        "Blue_Container_Locks017",
+        "Blue_Door_037",
+        "Blue_Door_038"
+      ]
+    },
+    {
+      "id": "container-blue-33",
+      "name": "Blue Container 33",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 6 · Row 5 · Tier 2",
+      "checklist": "container",
+      "primary": "Blue_Container015",
+      "members": [
+        "Blue_Container015",
+        "Blue_Container_Locks016",
+        "Blue_Door_032",
+        "Blue_Door_034"
+      ]
+    },
+    {
+      "id": "container-blue-34",
+      "name": "Blue Container 34",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 6 · Row 5 · Tier 3",
+      "checklist": "container",
+      "primary": "Blue_Container016",
+      "members": [
+        "Blue_Container016",
+        "Blue_Container_Locks015",
+        "Blue_Door_027",
+        "Blue_Door_030"
+      ]
+    },
+    {
+      "id": "container-gray-01",
+      "name": "Gray Container 1",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 1 · Row 3 · Tier 1",
+      "checklist": "container",
+      "primary": "Gray_Container011",
+      "members": [
+        "Gray_Container011",
+        "Gray_Container_Locks013",
+        "Gray_Door_025",
+        "Gray_Door_028"
+      ]
+    },
+    {
+      "id": "container-gray-02",
+      "name": "Gray Container 2",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 1 · Row 6 · Tier 1",
+      "checklist": "container",
+      "primary": "Gray_Container010",
+      "members": [
+        "Gray_Container010",
+        "Gray_Container_Locks012",
+        "Gray_Door_026",
+        "Gray_Door_027"
+      ]
+    },
+    {
+      "id": "container-gray-03",
+      "name": "Gray Container 3",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 2 · Row 3 · Tier 1",
+      "checklist": "container",
+      "primary": "Gray_Container009",
+      "members": [
+        "Gray_Container009",
+        "Gray_Container_Locks011",
+        "Gray_Door_021",
+        "Gray_Door_024"
+      ]
+    },
+    {
+      "id": "container-gray-04",
+      "name": "Gray Container 4",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 2 · Row 6 · Tier 1",
+      "checklist": "container",
+      "primary": "Gray_Container008",
+      "members": [
+        "Gray_Container008",
+        "Gray_Container_Locks010",
+        "Gray_Door_022",
+        "Gray_Door_023"
+      ]
+    },
+    {
+      "id": "container-gray-05",
+      "name": "Gray Container 5",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 3 · Row 3 · Tier 1",
+      "checklist": "container",
+      "primary": "Gray_Container007",
+      "members": [
+        "Gray_Container007",
+        "Gray_Container_Locks009",
+        "Gray_Door_017",
+        "Gray_Door_020"
+      ]
+    },
+    {
+      "id": "container-gray-06",
+      "name": "Gray Container 6",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 3 · Row 6 · Tier 1",
+      "checklist": "container",
+      "primary": "Gray_Container006",
+      "members": [
+        "Gray_Container006",
+        "Gray_Container_Locks008",
+        "Gray_Door_018",
+        "Gray_Door_019"
+      ]
+    },
+    {
+      "id": "container-gray-07",
+      "name": "Gray Container 7",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 4 · Row 3 · Tier 1",
+      "checklist": "container",
+      "primary": "Gray_Container001",
+      "members": [
+        "Gray_Container001",
+        "Gray_Container_Locks003",
+        "Gray_Door_007",
+        "Gray_Door_008"
+      ]
+    },
+    {
+      "id": "container-gray-08",
+      "name": "Gray Container 8",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 4 · Row 6 · Tier 2",
+      "checklist": "container",
+      "primary": "Gray_Container",
+      "members": [
+        "Gray_Container",
+        "Gray_Container_Locks002",
+        "Gray_Door_005",
+        "Gray_Door_006"
+      ]
+    },
+    {
+      "id": "container-gray-09",
+      "name": "Gray Container 9",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 5 · Row 3 · Tier 1",
+      "checklist": "container",
+      "primary": "Gray_Container003",
+      "members": [
+        "Gray_Container003",
+        "Gray_Container_Locks005",
+        "Gray_Door_009",
+        "Gray_Door_012"
+      ]
+    },
+    {
+      "id": "container-gray-10",
+      "name": "Gray Container 10",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 5 · Row 6 · Tier 1",
+      "checklist": "container",
+      "primary": "Gray_Container002",
+      "members": [
+        "Gray_Container002",
+        "Gray_Container_Locks004",
+        "Gray_Door_010",
+        "Gray_Door_011"
+      ]
+    },
+    {
+      "id": "container-gray-11",
+      "name": "Gray Container 11",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 6 · Row 3 · Tier 1",
+      "checklist": "container",
+      "primary": "Gray_Container005",
+      "members": [
+        "Gray_Container005",
+        "Gray_Container_Locks007",
+        "Gray_Door_013",
+        "Gray_Door_016"
+      ]
+    },
+    {
+      "id": "container-gray-12",
+      "name": "Gray Container 12",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 6 · Row 6 · Tier 1",
+      "checklist": "container",
+      "primary": "Gray_Container004",
+      "members": [
+        "Gray_Container004",
+        "Gray_Container_Locks006",
+        "Gray_Door_014",
+        "Gray_Door_015"
+      ]
+    },
+    {
+      "id": "container-green-01",
+      "name": "Green Container 1",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 1 · Row 3 · Tier 2",
+      "checklist": "container",
+      "primary": "Green_Container011",
+      "members": [
+        "Green_Container011",
+        "Green_Container_Locks014",
+        "Green_Door_027",
+        "Green_Door_030"
+      ]
+    },
+    {
+      "id": "container-green-02",
+      "name": "Green Container 2",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 1 · Row 6 · Tier 2",
+      "checklist": "container",
+      "primary": "Green_Container012",
+      "members": [
+        "Green_Container012",
+        "Green_Container_Locks013",
+        "Green_Door_028",
+        "Green_Door_029"
+      ]
+    },
+    {
+      "id": "container-green-03",
+      "name": "Green Container 3",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 2 · Row 3 · Tier 2",
+      "checklist": "container",
+      "primary": "Green_Container009",
+      "members": [
+        "Green_Container009",
+        "Green_Container_Locks012",
+        "Green_Door_023",
+        "Green_Door_026"
+      ]
+    },
+    {
+      "id": "container-green-04",
+      "name": "Green Container 4",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 2 · Row 6 · Tier 2",
+      "checklist": "container",
+      "primary": "Green_Container010",
+      "members": [
+        "Green_Container010",
+        "Green_Container_Locks011",
+        "Green_Door_024",
+        "Green_Door_025"
+      ]
+    },
+    {
+      "id": "container-green-05",
+      "name": "Green Container 5",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 3 · Row 3 · Tier 2",
+      "checklist": "container",
+      "primary": "Green_Container007",
+      "members": [
+        "Green_Container007",
+        "Green_Container_Locks010",
+        "Green_Door_019",
+        "Green_Door_022"
+      ]
+    },
+    {
+      "id": "container-green-06",
+      "name": "Green Container 6",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 4 · Row 3 · Tier 2",
+      "checklist": "container",
+      "primary": "Green_Container002",
+      "members": [
+        "Green_Container002",
+        "Green_Container_Locks004",
+        "Green_Door_009",
+        "Green_Door_010"
+      ]
+    },
+    {
+      "id": "container-green-07",
+      "name": "Green Container 7",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 4 · Row 6 · Tier 1",
+      "checklist": "container",
+      "primary": "Green_Container001",
+      "members": [
+        "Green_Container001",
+        "Green_Container_Locks003",
+        "Green_Door_007",
+        "Green_Door_008"
+      ]
+    },
+    {
+      "id": "container-green-08",
+      "name": "Green Container 8",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 5 · Row 3 · Tier 2",
+      "checklist": "container",
+      "primary": "Green_Container003",
+      "members": [
+        "Green_Container003",
+        "Green_Container_Locks006",
+        "Green_Door_011",
+        "Green_Door_014"
+      ]
+    },
+    {
+      "id": "container-green-09",
+      "name": "Green Container 9",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 5 · Row 6 · Tier 2",
+      "checklist": "container",
+      "primary": "Green_Container004",
+      "members": [
+        "Green_Container004",
+        "Green_Container_Locks005",
+        "Green_Door_012",
+        "Green_Door_013"
+      ]
+    },
+    {
+      "id": "container-green-10",
+      "name": "Green Container 10",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 6 · Row 3 · Tier 2",
+      "checklist": "container",
+      "primary": "Green_Container005",
+      "members": [
+        "Green_Container005",
+        "Green_Container_Locks008",
+        "Green_Door_015",
+        "Green_Door_018"
+      ]
+    },
+    {
+      "id": "container-green-11",
+      "name": "Green Container 11",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 6 · Row 6 · Tier 2",
+      "checklist": "container",
+      "primary": "Green_Container006",
+      "members": [
+        "Green_Container006",
+        "Green_Container_Locks007",
+        "Green_Door_016",
+        "Green_Door_017"
+      ]
+    },
+    {
+      "id": "container-yellow-01",
+      "name": "Yellow Container 1",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 1 · Row 3 · Tier 3",
+      "checklist": "container",
+      "primary": "Yellow_Container012",
+      "members": [
+        "Yellow_Container012",
+        "Yellow_Container_Locks014",
+        "Yellow_Door_031",
+        "Yellow_Door_032"
+      ]
+    },
+    {
+      "id": "container-yellow-02",
+      "name": "Yellow Container 2",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 1 · Row 6 · Tier 3",
+      "checklist": "container",
+      "primary": "Yellow_Container013",
+      "members": [
+        "Yellow_Container013",
+        "Yellow_Container_Locks015",
+        "Yellow_Door_029",
+        "Yellow_Door_030"
+      ]
+    },
+    {
+      "id": "container-yellow-03",
+      "name": "Yellow Container 3",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 2 · Row 3 · Tier 3",
+      "checklist": "container",
+      "primary": "Yellow_Container010",
+      "members": [
+        "Yellow_Container010",
+        "Yellow_Container_Locks012",
+        "Yellow_Door_027",
+        "Yellow_Door_028"
+      ]
+    },
+    {
+      "id": "container-yellow-04",
+      "name": "Yellow Container 4",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 3 · Row 3 · Tier 3",
+      "checklist": "container",
+      "primary": "Yellow_Container008",
+      "members": [
+        "Yellow_Container008",
+        "Yellow_Container_Locks010",
+        "Yellow_Door_023",
+        "Yellow_Door_024"
+      ]
+    },
+    {
+      "id": "container-yellow-05",
+      "name": "Yellow Container 5",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 3 · Row 6 · Tier 2",
+      "checklist": "container",
+      "primary": "Yellow_Container005",
+      "members": [
+        "Yellow_Container005",
+        "Yellow_Container_Locks007",
+        "Yellow_Door_013",
+        "Yellow_Door_014"
+      ]
+    },
+    {
+      "id": "container-yellow-06",
+      "name": "Yellow Container 6",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 5 · Row 3 · Tier 3",
+      "checklist": "container",
+      "primary": "Yellow_Container004",
+      "members": [
+        "Yellow_Container004",
+        "Yellow_Container_Locks006",
+        "Yellow_Door_015",
+        "Yellow_Door_016"
+      ]
+    },
+    {
+      "id": "container-yellow-07",
+      "name": "Yellow Container 7",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 6 · Row 3 · Tier 3",
+      "checklist": "container",
+      "primary": "Yellow_Container006",
+      "members": [
+        "Yellow_Container006",
+        "Yellow_Container_Locks008",
+        "Yellow_Door_019",
+        "Yellow_Door_020"
+      ]
+    },
+    {
+      "id": "container-yellow-08",
+      "name": "Yellow Container 8",
+      "category": "Cargo Containers",
+      "assembly": "Cargo Bay 6 · Row 6 · Tier 3",
+      "checklist": "container",
+      "primary": "Yellow_Container007",
+      "members": [
+        "Yellow_Container007",
+        "Yellow_Container_Locks009",
+        "Yellow_Door_017",
+        "Yellow_Door_018"
+      ]
+    },
+    {
+      "id": "crane-1",
+      "name": "Gantry Crane 1",
+      "category": "Cargo Handling",
+      "assembly": "Main Deck · Forward Cargo Area",
+      "checklist": "crane",
+      "primary": "Upper_Crane_Part",
+      "members": [
+        "Crane_Car",
+        "Crane_Glass",
+        "Crane_Hooks_01",
+        "Crane_Levels",
+        "Tower_007",
+        "Upper_Crane_Part",
+        "Upper_Metal_Parts"
+      ]
+    },
+    {
+      "id": "crane-2",
+      "name": "Gantry Crane 2",
+      "category": "Cargo Handling",
+      "assembly": "Main Deck · Aft Cargo Area",
+      "checklist": "crane",
+      "primary": "Upper_Crane_Part001",
+      "members": [
+        "Crane_Car001",
+        "Crane_Glass001",
+        "Crane_Hook004",
+        "Crane_Levels001",
+        "Tower_008",
+        "Upper_Crane_Part001",
+        "Upper_Metal_Parts001"
+      ]
+    },
+    {
+      "id": "anchor-chain-port",
+      "name": "Port Anchor Chain",
+      "category": "Mooring & Anchoring",
+      "assembly": "Forecastle · Port",
+      "checklist": "anchor_chain",
+      "primary": "Chainsss04",
+      "members": [
+        "Chainsss04",
+        "Chainsss05",
+        "Chainsss06",
+        "Chainsss07",
+        "Chainsss08"
+      ]
+    },
+    {
+      "id": "anchor-chain-starboard",
+      "name": "Starboard Anchor Chain",
+      "category": "Mooring & Anchoring",
+      "assembly": "Forecastle · Starboard",
+      "checklist": "anchor_chain",
+      "primary": "Chainsss00",
+      "members": [
+        "Chainsss00",
+        "Chainsss01",
+        "Chainsss02",
+        "Chainsss03",
+        "chains009"
+      ]
+    },
+    {
+      "id": "mooring-fore",
+      "name": "Fore Mooring Station",
+      "category": "Mooring & Anchoring",
+      "assembly": "Bow · Forecastle Deck",
+      "checklist": "mooring",
+      "primary": "Anchor_Winch01",
+      "members": [
+        "Anchor_Winch01",
+        "Chains_0002",
+        "Crane_Hook"
+      ]
+    },
+    {
+      "id": "mooring-aft",
+      "name": "Aft Mooring Station",
+      "category": "Mooring & Anchoring",
+      "assembly": "Stern · Poop Deck",
+      "checklist": "mooring",
+      "primary": "Anchor_Winch002",
+      "members": [
+        "Anchor_Winch002",
+        "Chain_0001",
+        "Crane_Hook003"
+      ]
+    }
+  ],
+  "standaloneNodes": [
+    "Anchor_Winch",
+    "Anchor_Winch001",
+    "Board",
+    "Container_Base",
+    "Corridor_01",
+    "Corridor_013",
+    "Corridor_02",
+    "Corridor_03",
+    "Corridor_04",
+    "Corridor_05",
+    "Corridor_06",
+    "Corridor_07",
+    "Corridor_08",
+    "Help",
+    "Help001",
+    "Help002",
+    "Help003",
+    "Help004",
+    "Help005",
+    "Help006",
+    "Help007",
+    "Help008",
+    "Help009",
+    "Help010",
+    "Help011",
+    "Help012",
+    "Help013",
+    "Help014",
+    "Help015",
+    "Help016",
+    "Help017",
+    "Help018",
+    "Help019",
+    "Help020",
+    "Help021",
+    "Help022",
+    "Help023",
+    "Help024",
+    "Help025",
+    "Help026",
+    "Help027",
+    "Help028",
+    "Help029",
+    "Help030",
+    "Help031",
+    "Help032",
+    "Help033",
+    "Help034",
+    "Help035",
+    "Help036",
+    "Help037",
+    "Help038",
+    "Help039",
+    "Help040",
+    "Help041",
+    "Life_Boat_002",
+    "Life_Boat_003",
+    "Life_Boat_004",
+    "Life_Boat_005",
+    "Life_Boat_006",
+    "Life_Boat_007",
+    "Life_Boat_008",
+    "Mashine02",
+    "Ship_Anchor001",
+    "Ship_Anchor002",
+    "Ship_Body",
+    "Ship_Building",
+    "Ship_Handrail"
+  ]
+}

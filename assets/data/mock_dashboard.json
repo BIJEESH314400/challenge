@@ -1,0 +1,37 @@
+{
+  "vessel": {
+    "id": "V-001",
+    "name": "MV Ocean Pioneer",
+    "type": "Container Ship",
+    "imo": "IMO 9811000",
+    "lastInspection": "2026-11-24"
+  },
+  "stats": {
+    "partsInspected": 142,
+    "openFindings": 4,
+    "pending": 18
+  },
+  "recentInspections": [
+    {
+      "id": "INS-1003",
+      "partName": "Gantry Crane 1",
+      "location": "Main Deck - Bay 3",
+      "status": "needs_attention",
+      "inspectedAt": "2026-11-26T21:10:00"
+    },
+    {
+      "id": "INS-1002",
+      "partName": "Port Anchor Winch",
+      "location": "Forecastle",
+      "status": "fail",
+      "inspectedAt": "2026-11-26T19:45:00"
+    },
+    {
+      "id": "INS-1001",
+      "partName": "Lifeboat 2",
+      "location": "Boat Deck",
+      "status": "pass",
+      "inspectedAt": "2026-11-26T18:20:00"
+    }
+  ]
+}

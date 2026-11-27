@@ -11,8 +11,13 @@ class APIURLS {
   static const String login = 'demo/login';
   static const String logout = 'demo/logout';
 
+  // Home
+  static const String dashboard = 'demo/dashboard';
+
+  // 3D inspector: part names, rules, checklists, groups
+  static const String parts = 'demo/parts';
+
   // Added as the modules are built, e.g.:
-  // static const String parts = 'demo/parts';
   // static const String findings = 'demo/findings';
   // static const String inspections = 'demo/inspections';
 }

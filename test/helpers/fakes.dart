@@ -21,13 +21,15 @@ class FakeStorage extends SecureStorageService {
 
 /// Asset bundle that returns fixed JSON, so MockApiService works in tests
 /// without loading real asset files.
+/// [files] maps an asset path to its content; anything else gets [json].
 class FakeBundle extends CachingAssetBundle {
-  FakeBundle(this.json);
+  FakeBundle(this.json, {this.files = const {}});
   final String json;
+  final Map<String, String> files;
 
   @override
-  Future<ByteData> load(String key) async =>
-      ByteData.sublistView(Uint8List.fromList(utf8.encode(json)));
+  Future<ByteData> load(String key) async => ByteData.sublistView(
+      Uint8List.fromList(utf8.encode(files[key] ?? json)));
 }
 
 const String testUsersJson = '''

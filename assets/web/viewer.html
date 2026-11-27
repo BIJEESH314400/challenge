@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- user-scalable=no: pinch must zoom the 3D camera, not the page -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>MarineInspect 3D viewer</title>
+  <style>
+    /* Soft blue glow behind the ship, fading to the app's dark background */
+    html, body { margin: 0; height: 100%; overflow: hidden;
+                 background: radial-gradient(ellipse 90% 60% at 55% 45%, #133a57 0%, #0d2233 45%, #0b1620 80%);
+                 font-family: Poppins, system-ui, sans-serif; -webkit-user-select: none; user-select: none; }
+    #scene { position: fixed; inset: 0; touch-action: none; }
+    #scene canvas { display: block; }
+
+    /* Floating label over the selected part ("Gantry Crane 2") */
+    #label { position: fixed; left: 0; top: 0; display: none; align-items: center; gap: 7px;
+             padding: 7px 13px; border-radius: 16px; white-space: nowrap; pointer-events: none;
+             background: rgba(11, 22, 32, 0.85); border: 1.5px solid #38bdf8; color: #fff;
+             font-size: 12px; font-weight: 600; box-shadow: 0 0 12px rgba(56, 189, 248, 0.45); }
+
+    /* "Engine Room" hotspot on the hull */
+    #hotspot { position: fixed; left: 0; top: 0; display: none; align-items: center; gap: 8px;
+               min-height: 44px; padding: 0 16px; border-radius: 22px; cursor: pointer;
+               background: rgba(11, 22, 32, 0.85); border: 1.5px solid #38bdf8; color: #fff;
+               font-size: 12.5px; font-weight: 600; white-space: nowrap;
+               box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.6); animation: pulse 2s infinite; }
+    #label svg, #hotspot svg { flex: none; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(56,189,248,.6); }
+                       70% { box-shadow: 0 0 0 12px rgba(56,189,248,0); }
+                       100% { box-shadow: 0 0 0 0 rgba(56,189,248,0); } }
+
+    /* Red open-findings counters */
+    #badges { position: fixed; inset: 0; pointer-events: none; }
+    .badge { position: fixed; left: 0; top: 0; min-width: 20px; height: 20px; padding: 0 5px;
+             box-sizing: border-box; border-radius: 10px; background: #dc2626; color: #fff;
+             font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+             border: 1.5px solid #fff; }
+  </style>
+</head>
+<body>
+  <div id="scene"></div>
+  <div id="badges"></div>
+  <div id="label"></div>
+  <div id="hotspot">Engine Room</div>
+  <script src="viewer.js"></script>
+</body>
+</html>

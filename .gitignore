@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# 3D viewer build tooling
+/tool/viewer/node_modules/

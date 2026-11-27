@@ -6,6 +6,15 @@ class Config {
   static const String appSubtitle = 'Vessel & Engine Room Inspector';
   static const String appVersion = 'v1.0.0';
 
+  /// The vessel loaded in the 3D inspector.
+  static const String vesselName = 'MV Ocean Pioneer';
+  /// Full-quality model, used on normal and high-end phones.
+  static const String shipModelPath = '/models/container-ship.glb';
+
+  /// Mobile-optimised model (tool/optimize_model.sh), used automatically
+  /// by the viewer on low-end phones (<= 3 GB RAM).
+  static const String shipModelLowPath = '/models/container-ship-mobile.glb';
+
   /// Minimum time the splash stays visible (so the branding is readable).
   static const Duration splashMinDuration = Duration(milliseconds: 2400);
 

@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'apiService.dart';
 import 'apiUrls.dart';
 import 'mock/mock_auth_backend.dart';
+import 'mock/mock_dashboard_backend.dart';
+import 'mock/mock_parts_backend.dart';
 import 'results.dart';
 
 typedef MockRoute = Future<ApiResponse> Function(Map<String, dynamic> data);
@@ -17,13 +19,19 @@ class MockApiService implements BaseAPIService {
     AssetBundle? bundle,
     this.latency = const Duration(milliseconds: 800),
   }) {
-    final MockAuthBackend auth = MockAuthBackend(bundle ?? rootBundle);
+    final AssetBundle assets = bundle ?? rootBundle;
+    final MockAuthBackend auth = MockAuthBackend(assets);
+    final MockDashboardBackend dashboard = MockDashboardBackend(assets);
+    final MockPartsBackend parts = MockPartsBackend(assets);
 
     _postRoutes = {
       APIURLS.login: auth.login,
       APIURLS.logout: auth.logout,
     };
-    _getRoutes = {};
+    _getRoutes = {
+      APIURLS.dashboard: dashboard.dashboard,
+      APIURLS.parts: parts.parts,
+    };
   }
 
   final Duration latency;

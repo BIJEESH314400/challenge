@@ -13,6 +13,13 @@
       "email": "s.rao@nordicfleet.io",
       "password": "Supervise#2026",
       "role": "supervisor"
+    },
+    {
+      "id": "U-1002",
+      "name": "Demo Inspector",
+      "email": "demo@marineinspect.io",
+      "password": "demo1234",
+      "role": "inspector"
     }
   ]
 }

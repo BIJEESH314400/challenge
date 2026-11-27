@@ -45,6 +45,44 @@ class AppTheme {
           isDark ? AppColors.darkBackground : AppColors.surfaceWhite,
       // 48 dp minimum touch targets
       materialTapTargetSize: MaterialTapTargetSize.padded,
+      // Bottom navigation bar (Home / Inspector / History / Profile)
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: scheme.surface,
+        indicatorColor:
+            isDark ? AppColors.marinePrimary : AppColors.navIndicatorLight,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? (isDark ? AppColors.cyanBright : AppColors.marinePrimary)
+                : scheme.onSurfaceVariant,
+          ),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 12,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w600
+                : FontWeight.w400,
+            color: states.contains(WidgetState.selected)
+                ? (isDark ? AppColors.cyanBright : AppColors.marinePrimary)
+                : scheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor:
+            isDark ? AppColors.darkBackground : AppColors.surfaceWhite,
+        foregroundColor: scheme.onSurface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        titleTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 17,
+          fontWeight: FontWeight.w600,
+          color: scheme.onSurface,
+        ),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: isDark ? AppColors.darkSurface : AppColors.surfaceInput,

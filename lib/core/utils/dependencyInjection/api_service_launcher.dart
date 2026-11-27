@@ -1,10 +1,13 @@
 import 'package:get_it/get_it.dart';
 
+import '../../../Module/Home/Repository/home_repository.dart';
 import '../../../Module/Login/Repository/login_repository.dart';
+import '../../../Module/ShipInspector/Repository/parts_repository.dart';
 import '../../../Module/Splash/Repository/splash_repository.dart';
 import '../../network/apiService.dart';
 import '../../network/apiServiceHandle.dart';
 import '../../network/mockApiService.dart';
+import '../../services/local_asset_server.dart';
 import '../../services/secure_storage_service.dart';
 import '../../services/session_service.dart';
 
@@ -20,6 +23,8 @@ void APIServiceLauncher() {
   getIt.registerLazySingleton<SessionService>(
     () => SessionService(getIt<SecureStorageService>()),
   );
+  // Serves assets/web + assets/models to the 3D WebView on 127.0.0.1.
+  getIt.registerLazySingleton<LocalAssetServer>(() => LocalAssetServer());
 
   /// 2. API service + response handler.
   /// To use a real backend, register an HTTP implementation of
@@ -38,6 +43,18 @@ void APIServiceLauncher() {
       getIt<BaseAPIService>(),
       getIt<APIServiceHandlerImpl>(),
       getIt<SessionService>(),
+    ),
+  );
+  getIt.registerLazySingleton<HomeRepository>(
+    () => HomeRepository(
+      getIt<BaseAPIService>(),
+      getIt<APIServiceHandlerImpl>(),
+    ),
+  );
+  getIt.registerLazySingleton<PartsRepository>(
+    () => PartsRepository(
+      getIt<BaseAPIService>(),
+      getIt<APIServiceHandlerImpl>(),
     ),
   );
 }

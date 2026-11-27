@@ -28,6 +28,8 @@ abstract final class AppColors {
   static const Color borderSubtle = Color(0xFFE2E8F0);
 
   static const Color textLabel = Color(0xFF1E293B);
+  static const Color roleChipLight = Color(0xFFE3F0F9);
+  static const Color navIndicatorLight = Color(0xFFDCEEFB);
 
   // Neutrals (dark)
   static const Color darkBackground = Color(0xFF0B1620);

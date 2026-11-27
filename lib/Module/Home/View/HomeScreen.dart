@@ -1,28 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../Widgets/marine_inspect_logo.dart';
-import '../../../core/config/config.dart';
-import '../../../core/model/user_model.dart';
-import '../../../core/routes/app_navigation.dart';
-import '../../../theme/ThemeCubit.dart';
+import '../../../Widgets/state_views.dart';
+import '../../../core/commonApiBloc/commonStateBloc.dart';
+import '../../MainShell/bloc/main_shell_cubit.dart';
 import '../bloc/home_cubit.dart';
-import '../bloc/home_state.dart';
+import '../model/dashboard_model.dart';
+import 'widgets/home_header.dart';
+import 'widgets/recent_inspection_tile.dart';
+import 'widgets/stats_row.dart';
+import 'widgets/vessel_card.dart';
 
-/// Placeholder Home - shows who is logged in, theme toggle and logout.
-/// The real Home (vessel card, stats, navigation bar) comes later.
+/// Home tab: header, vessel card, stats, recent inspections.
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.cubit});
+
+  /// Optional injected cubit (tests). Normally created here.
+  final HomeCubit? cubit;
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => HomeCubit(),
-      child: BlocListener<HomeCubit, HomeState>(
-        listenWhen: (p, c) => !p.loggedOut && c.loggedOut,
-        listener: (context, state) => AppNavigation.toLogin(),
-        child: const _HomeView(),
-      ),
+    return BlocProvider<HomeCubit>(
+      create: (_) => (cubit ?? HomeCubit())..loadDashboard(),
+      child: const _HomeView(),
     );
   }
 }
@@ -30,91 +30,137 @@ class HomeScreen extends StatelessWidget {
 class _HomeView extends StatelessWidget {
   const _HomeView();
 
-  Future<void> _confirmLogout(BuildContext context) async {
-    final bool? ok = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Log out?'),
-        content: const Text('You will need to sign in again.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Log out'),
-          ),
-        ],
-      ),
-    );
-    if (ok == true && context.mounted) {
-      context.read<HomeCubit>().logout();
-    }
+  void _openInspector(BuildContext context) {
+    context.read<MainShellCubit>().select(MainTab.inspector);
   }
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    final user = context.select((HomeCubit c) => c.state.user);
+    final HomeCubit cubit = context.read<HomeCubit>();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Row(
+      body: SafeArea(
+        bottom: false,
+        child: Column(
           children: [
-            MarineInspectLogo(size: 32, borderRadius: 8),
-            SizedBox(width: 10),
-            Text(Config.appName, style: TextStyle(fontSize: 17)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              child: HomeHeader(user: cubit.user),
+            ),
+            Divider(height: 1, color: Theme.of(context).colorScheme.outline),
+            Expanded(
+              child: BlocBuilder<HomeCubit, APIState>(
+                builder: (context, state) {
+                  return switch (state) {
+                    ApiSuccess<DashboardModel>(:final data) => RefreshIndicator(
+                        onRefresh: cubit.refresh,
+                        child: _DashboardContent(
+                          dashboard: data,
+                          onOpenInspector: () => _openInspector(context),
+                        ),
+                      ),
+                    ApiFailure(:final error) => ErrorStateView(
+                        message: error,
+                        onRetry: cubit.loadDashboard,
+                      ),
+                    _ => const _HomeLoading(),
+                  };
+                },
+              ),
+            ),
           ],
         ),
-        actions: [
-          IconButton(
-            tooltip: isDark ? 'Light mode' : 'Dark mode',
-            onPressed: () => context.read<ThemeCubit>().toggleTheme(),
-            icon: Icon(isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
-          ),
-          IconButton(
-            key: const Key('logout_button'),
-            tooltip: 'Log out',
-            onPressed: () => _confirmLogout(context),
-            icon: const Icon(Icons.logout_rounded),
-          ),
-        ],
       ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Welcome, ${user?.name ?? ''}',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 6),
-              Text(user?.email ?? '',
-                  style: TextStyle(color: scheme.onSurfaceVariant)),
-              const SizedBox(height: 12),
-              if (user != null)
-                Chip(
-                  avatar: Icon(
-                    user.role == UserRole.supervisor
-                        ? Icons.supervisor_account_outlined
-                        : Icons.badge_outlined,
-                    size: 18,
-                  ),
-                  label: Text(user.role.label),
-                ),
-              const SizedBox(height: 24),
-              Text(
-                'Home screen - full design coming next',
-                style: TextStyle(color: scheme.onSurfaceVariant),
-              ),
-            ],
+    );
+  }
+}
+
+class _DashboardContent extends StatelessWidget {
+  const _DashboardContent({
+    required this.dashboard,
+    required this.onOpenInspector,
+  });
+
+  final DashboardModel dashboard;
+  final VoidCallback onOpenInspector;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final List<RecentInspection> recent = dashboard.recentInspections;
+
+    return ListView(
+      // always scrollable so pull-to-refresh works even with little content
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      children: [
+        VesselCard(vessel: dashboard.vessel, onOpen: onOpenInspector),
+        const SizedBox(height: 12),
+        StatsRow(stats: dashboard.stats),
+        const SizedBox(height: 24),
+        Text(
+          'Recent inspections',
+          style: TextStyle(
+            fontSize: 15.5,
+            fontWeight: FontWeight.w700,
+            color: scheme.onSurface,
           ),
         ),
+        const SizedBox(height: 12),
+        if (recent.isEmpty)
+          const EmptyStateView(
+            icon: Icons.fact_check_outlined,
+            title: 'No inspections yet',
+            message: 'Open the 3D Inspector and tap a part to start.',
+          )
+        else
+          for (final RecentInspection item in recent) ...[
+            RecentInspectionTile(
+              inspection: item,
+              // Opens the part record once that module exists.
+              onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('${item.partName}: ${item.status.label}')),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
+      ],
+    );
+  }
+}
+
+/// Skeleton shaped like the real content (feels faster than a spinner).
+class _HomeLoading extends StatelessWidget {
+  const _HomeLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Loading dashboard',
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: const [
+          SkeletonBox(height: 150),
+          SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: SkeletonBox(height: 76)),
+              SizedBox(width: 10),
+              Expanded(child: SkeletonBox(height: 76)),
+              SizedBox(width: 10),
+              Expanded(child: SkeletonBox(height: 76)),
+            ],
+          ),
+          SizedBox(height: 28),
+          SkeletonBox(height: 18, width: 160),
+          SizedBox(height: 12),
+          SkeletonBox(height: 60),
+          SizedBox(height: 10),
+          SkeletonBox(height: 60),
+          SizedBox(height: 10),
+          SkeletonBox(height: 60),
+        ],
       ),
     );
   }

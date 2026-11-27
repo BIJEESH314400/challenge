@@ -1,0 +1,14 @@
+{
+  "name": "marineinspect-viewer",
+  "private": true,
+  "description": "three.js 3D viewer bundled into assets/web/viewer.js for the Flutter WebView",
+  "scripts": {
+    "build": "esbuild src/viewer.js --bundle --format=iife --minify --target=es2019 --legal-comments=none --outfile=../../assets/web/viewer.js"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.0"
+  }
+}
