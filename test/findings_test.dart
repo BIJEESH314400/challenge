@@ -597,7 +597,7 @@ void main() {
       expect(changedCallbacks, 1);
       expect(find.text('1 open'), findsOneWidget);
       expect(find.text('Findings (1)'), findsOneWidget);
-      expect(find.text('Resolved'), findsOneWidget);
+      expect(find.text('Closed'), findsOneWidget);
       expect(find.text('Reopen'), findsOneWidget);
 
       // Resolve remaining finding -> pill disappears, Findings (0).

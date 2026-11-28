@@ -51,7 +51,7 @@ enum FindingStatus {
 
   String get label => switch (this) {
         FindingStatus.open => 'Open',
-        FindingStatus.resolved => 'Resolved',
+        FindingStatus.resolved => 'Closed',
       };
 
   Color get color => switch (this) {

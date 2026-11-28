@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import 'package:challenge/widgets/app_card.dart';
 import 'package:challenge/core/utils/date_format.dart';
-import 'package:challenge/core/utils/appColor/appColor.dart';
 import 'package:challenge/Module/Findings/model/finding_record.dart';
 
 /// Card displaying a single [FindingRecord] with severity, status, photo,

@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../widgets/state_views.dart';
-import '../../../core/utils/appColor/appColor.dart';
-import '../../../core/utils/dependencyInjection/api_service_launcher.dart';
 import '../View/widgets/finding_tile.dart';
 import '../bloc/findings_cubit.dart';
 import '../bloc/findings_state.dart';
@@ -117,7 +115,6 @@ class _Summary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
     return Row(
       children: [
         Expanded(
@@ -186,7 +183,7 @@ class _FilterRow extends StatelessWidget {
               onSelected: (_) => cubit.setStatusFilter(FindingStatus.open),
             ),
             ChoiceChip(
-              label: const Text('Resolved'),
+              label: const Text('Closed'),
               selected: state.statusFilter == FindingStatus.resolved,
               onSelected: (_) => cubit.setStatusFilter(FindingStatus.resolved),
             ),

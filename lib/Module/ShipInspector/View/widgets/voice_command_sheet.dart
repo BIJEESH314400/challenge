@@ -11,15 +11,26 @@ class VoiceCommandSheet extends StatefulWidget {
   const VoiceCommandSheet({
     super.key,
     this.voiceService,
+    this.speech,
+    this.selectedPartName,
     required this.onCommand,
   });
 
   final VoiceService? voiceService;
+
+  /// Spoken prompts ("Go ahead, describe the finding").
+  final SpeechOutput? speech;
+
+  /// Name of the selected part, if any: "add finding" then asks for the
+  /// description and saves it against this part.
+  final String? selectedPartName;
   final ValueChanged<VoiceCommand> onCommand;
 
   static Future<void> show(
     BuildContext context, {
     VoiceService? voiceService,
+    SpeechOutput? speech,
+    String? selectedPartName,
     required ValueChanged<VoiceCommand> onCommand,
   }) {
     return showModalBottomSheet<void>(
@@ -29,6 +40,8 @@ class VoiceCommandSheet extends StatefulWidget {
       showDragHandle: true,
       builder: (_) => VoiceCommandSheet(
         voiceService: voiceService,
+        speech: speech,
+        selectedPartName: selectedPartName,
         onCommand: onCommand,
       ),
     );
@@ -47,6 +60,9 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
   String? _error;
   bool _dispatched = false;
 
+  /// After "add finding": the next utterance is the finding's description.
+  bool _dictating = false;
+
   @override
   void initState() {
     super.initState();
@@ -64,7 +80,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
   Future<void> _init() async {
     final VoiceService? service = _service;
     if (service == null) {
-      setState(() => _error = 'Voice recognition is unavailable.');
+      setState(() => _error = VoiceErrors.unavailable);
       return;
     }
     final bool ok = await service.initialize(onError: (e) {
@@ -72,7 +88,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
     });
     if (!mounted) return;
     if (!ok) {
-      setState(() => _error = _error ?? 'Voice recognition is unavailable.');
+      setState(() => _error = _error ?? VoiceErrors.unavailable);
       return;
     }
     setState(() => _available = true);
@@ -98,16 +114,48 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
       onError: (e) {
         if (mounted) setState(() => _error = e);
       },
+      timeout: Duration(seconds: _dictating ? 30 : 10),
     );
     if (mounted) setState(() => _listening = false);
   }
 
   void _dispatch(String transcript) {
     if (_dispatched) return;
-    _dispatched = true;
+    if (_dictating) {
+      _finish(VoiceCommandParser.parseDictation(transcript));
+      return;
+    }
     final VoiceCommand command = VoiceCommandParser.parse(transcript);
+    if (command is VoiceAddFinding &&
+        command.dictation.isEmpty &&
+        widget.selectedPartName != null) {
+      _startDictation();
+      return;
+    }
+    _finish(command);
+  }
+
+  void _finish(VoiceCommand command) {
+    _dispatched = true;
     Navigator.of(context).pop();
     widget.onCommand(command);
+  }
+
+  /// "add finding" with no description yet: ask for it and listen again.
+  Future<void> _startDictation() async {
+    await _service?.stop();
+    if (!mounted) return;
+    setState(() {
+      _dictating = true;
+      _transcript = '';
+      _listening = false;
+    });
+    _textController.clear();
+    await widget.speech?.speak('Go ahead, describe the finding.');
+    if (!_available) return;
+    // Let the spoken prompt finish so the recognizer doesn't hear it.
+    await Future<void>.delayed(const Duration(milliseconds: 1800));
+    if (mounted && !_dispatched) _startListening();
   }
 
   void _runText() {
@@ -136,7 +184,9 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Voice command',
+                  _dictating
+                      ? 'New finding · ${widget.selectedPartName}'
+                      : 'Voice command',
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
@@ -170,8 +220,12 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
           const SizedBox(height: 12),
           Text(
             _listening
-                ? 'Listening…'
-                : (_available ? 'Tap the mic to speak again' : 'Voice unavailable'),
+                ? (_dictating ? 'Listening… describe the finding' : 'Listening…')
+                : (_available
+                    ? (_dictating
+                        ? 'Tap the mic and describe the finding'
+                        : 'Tap the mic to speak again')
+                    : 'Voice unavailable'),
             textAlign: TextAlign.center,
             style: TextStyle(color: scheme.onSurfaceVariant),
           ),
@@ -204,8 +258,10 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
                   controller: _textController,
                   textInputAction: TextInputAction.send,
                   onSubmitted: (_) => _runText(),
-                  decoration: const InputDecoration(
-                    hintText: 'Or type a command, e.g. "crane 1"',
+                  decoration: InputDecoration(
+                    hintText: _dictating
+                        ? 'Or type the finding'
+                        : 'Or type a command, e.g. "show main engine"',
                   ),
                 ),
               ),
@@ -218,7 +274,10 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Try: "engine room", "reset view", "crane", "clear selection".',
+            _dictating
+                ? 'Say e.g. "high severity, oil leak at the fuel pump flange".'
+                : 'Try: "show main engine", "list findings", "add finding", '
+                    '"reset view", "back to ship".',
             style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
           ),
         ],

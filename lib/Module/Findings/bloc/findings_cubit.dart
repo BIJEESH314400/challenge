@@ -2,7 +2,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/network/results.dart';
 import '../../../core/utils/dependencyInjection/api_service_launcher.dart';
-import '../../ShipInspector/model/part_catalog.dart';
 import '../Repository/findings_repository.dart';
 import '../model/finding_record.dart';
 import 'findings_state.dart';

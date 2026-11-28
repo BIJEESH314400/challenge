@@ -7,10 +7,13 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import 'package:challenge/widgets/state_views.dart';
 import '../../../core/config/config.dart';
+import '../../../core/network/results.dart';
+import '../../../core/services/session_service.dart';
 import '../../../core/services/local_asset_server.dart';
 import '../../../core/services/voice_service.dart';
 import '../../../core/utils/appColor/appColor.dart';
 import '../../../core/utils/dependencyInjection/api_service_launcher.dart';
+import '../../Findings/Repository/findings_repository.dart';
 import '../../Findings/View/widgets/add_finding_dialog.dart';
 import '../../Findings/model/finding_record.dart';
 import '../../MainShell/bloc/main_shell_cubit.dart';
@@ -19,6 +22,7 @@ import '../Repository/viewer_bridge.dart';
 import '../bloc/inspector_bloc.dart';
 import '../bloc/inspector_event.dart';
 import '../bloc/inspector_state.dart';
+import '../voice/findings_speech.dart';
 import '../voice/voice_command.dart';
 import '../model/part_catalog.dart';
 import '../model/viewer_message.dart';
@@ -111,11 +115,9 @@ class _ShipInspectorScreenState extends State<_ShipInspectorView> {
       final LocalAssetServer server = getIt<LocalAssetServer>();
       await server.start();
       await _controller.loadRequest(
-        // The viewer picks the model by device memory (full / mobile).
-        server.url('/web/viewer.html', {
-          'model': Config.shipModelPath,
-          'modelLow': Config.shipModelLowPath,
-        }),
+        // The viewer picks the ship model by device memory (full / mobile)
+        // and loads the engine room on demand.
+        server.url('/web/viewer.html', WebViewViewerBridge.viewerQuery()),
       );
     } catch (e) {
       debugPrint('3D viewer start failed: $e');
@@ -132,6 +134,7 @@ class _ShipInspectorScreenState extends State<_ShipInspectorView> {
 
   @override
   void dispose() {
+    _speechOutput()?.stop();
     _bloc.close();
     super.dispose();
   }
@@ -161,7 +164,11 @@ class _InspectorView extends StatelessWidget {
   final Map<String, Set<String>> ticks;
 
   /// Info sheet for the selected part -> Record Inspection / Add Finding.
-  Future<void> _openInfoSheet(BuildContext context, PartInfo part) async {
+  Future<void> _openInfoSheet(
+    BuildContext context,
+    PartInfo part, {
+    int initialTab = 0,
+  }) async {
     final InspectorBloc bloc = context.read<InspectorBloc>();
     final Set<String> partTicks = ticks.putIfAbsent(part.id, () => <String>{});
     final PartSheetResult? result = await PartInfoSheet.show(
@@ -169,6 +176,7 @@ class _InspectorView extends StatelessWidget {
       part: part,
       ticks: partTicks,
       openFindings: bloc.state.openFindingsFor(part.id),
+      initialTab: initialTab,
       onFindingsChanged: () => bloc.add(const FindingsRefreshRequested()),
     );
     if (result == null || !context.mounted) return;
@@ -204,56 +212,158 @@ class _InspectorView extends StatelessWidget {
     }
   }
 
+  /// Says [text] aloud and, unless [snack] is false, shows it too.
+  void _say(BuildContext context, String text, {bool snack = true}) {
+    _speechOutput()?.speak(text);
+    if (snack && context.mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(text)));
+    }
+  }
+
+  static const String _selectFirst =
+      'Select a part first, for example say "show main engine".';
+
   void _handleVoiceCommand(
     BuildContext context,
     InspectorBloc bloc,
     VoiceCommand command,
   ) {
+    final InspectorState state = bloc.state;
     switch (command) {
       case VoiceEnterEngineRoom():
-        bloc.add(const EnterEngineRoomRequested());
+        if (state.isEngineRoom) {
+          _say(context, 'You are already in the engine room.');
+        } else {
+          bloc.add(const EnterEngineRoomRequested());
+          _say(context, 'Opening the engine room.', snack: false);
+        }
       case VoiceExitEngineRoom():
-        bloc.add(const ExitEngineRoomRequested());
+        if (state.isEngineRoom) {
+          bloc.add(const ExitEngineRoomRequested());
+          _say(context, 'Back to ship.', snack: false);
+        } else {
+          bloc.add(const ResetViewRequested());
+          _say(context, 'Back to the ship view.', snack: false);
+        }
       case VoiceResetView():
         bloc.add(const ResetViewRequested());
+        _say(context, 'View reset.', snack: false);
       case VoiceClearSelection():
         bloc.add(const SelectionCleared());
+        _say(context, 'Selection cleared.', snack: false);
       case VoicePartList():
-        _openPartList(context, bloc.state);
+        _openPartList(context, state);
       case VoiceRecordInspection():
-        if (bloc.state.selected != null) {
-          _openInfoSheet(context, bloc.state.selected!);
+        if (state.selected != null) {
+          _openInfoSheet(context, state.selected!);
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Select a part first')),
-          );
+          _say(context, _selectFirst);
         }
-      case VoiceAddFinding():
-        if (bloc.state.selected != null) {
-          _openInfoSheet(context, bloc.state.selected!);
-        }
+      case VoiceListFindings():
+        _listFindings(context, bloc);
+      case VoiceAddFinding(:final dictation, :final severity):
+        _addFindingByVoice(context, bloc, dictation, severity);
       case VoiceSelectPart(:final query):
-        final PartCatalog? catalog = bloc.state.catalog;
-        if (catalog == null) return;
-        final List<PartInfo> matches = catalog.search(query);
-        if (matches.isEmpty) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('No part matching "$query"')),
-          );
+        final PartCatalog? catalog = state.catalog;
+        if (catalog == null) {
+          _say(context, 'The part list is still loading. Try again in a moment.');
           return;
         }
-        bloc.add(PartSelected(matches.first));
+        final PartInfo? part = VoicePartMatcher.match(catalog, query);
+        if (part == null) {
+          _say(context, _notUnderstood(query));
+          return;
+        }
+        bloc.add(PartSelected(part)); // switches scene first if needed
+        _say(context, 'Showing ${part.name}.', snack: false);
       case VoiceUnknown(:final transcript):
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Not understood: "$transcript"')),
-        );
+        _say(context, _notUnderstood(transcript));
     }
   }
 
-  void _comingSoon(BuildContext context, String feature) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('$feature is coming next')));
+  static String _notUnderstood(String heard) =>
+      'Sorry, I didn\'t understand "$heard". Try "show main engine", '
+      '"list findings", "add finding", "reset view" or "back to ship".';
+
+  /// "list findings": opens the selected part's Findings tab and reads the
+  /// findings aloud, newest first.
+  Future<void> _listFindings(BuildContext context, InspectorBloc bloc) async {
+    final PartInfo? part = bloc.state.selected;
+    if (part == null) {
+      _say(context, _selectFirst);
+      return;
+    }
+    final FindingsRepository? repo = getIt.isRegistered<FindingsRepository>()
+        ? getIt<FindingsRepository>()
+        : null;
+    if (repo == null) {
+      _say(context, 'Findings are not available right now.');
+      return;
+    }
+    final APIResult<List<FindingRecord>> result = await repo.forPart(part.id);
+    if (!context.mounted) return;
+    switch (result) {
+      case Success(:final model):
+        _say(context, FindingsSpeech.describe(part.name, model), snack: false);
+        _openInfoSheet(context, part, initialTab: 1);
+      case Failure(:final errorMessage):
+        _say(context, errorMessage);
+    }
+  }
+
+  /// "add finding <dictation>": saves the finding against the selected part
+  /// with the signed-in inspector's name and the current time. Without a
+  /// dictation the Add Finding form opens instead.
+  Future<void> _addFindingByVoice(
+    BuildContext context,
+    InspectorBloc bloc,
+    String dictation,
+    FindingSeverity? severity,
+  ) async {
+    final PartInfo? part = bloc.state.selected;
+    if (part == null) {
+      _say(context, _selectFirst);
+      return;
+    }
+    if (dictation.trim().isEmpty) {
+      final FindingRecord? created =
+          await AddFindingDialog.show(context, part: part);
+      if (created != null && context.mounted) {
+        bloc.add(const FindingsRefreshRequested());
+        _say(context, 'Finding added for ${part.name}.');
+      }
+      return;
+    }
+    final FindingsRepository? repo = getIt.isRegistered<FindingsRepository>()
+        ? getIt<FindingsRepository>()
+        : null;
+    if (repo == null) {
+      _say(context, 'Findings are not available right now.');
+      return;
+    }
+    final String inspector = getIt.isRegistered<SessionService>()
+        ? (getIt<SessionService>().currentUser?.name ?? '')
+        : '';
+    final APIResult<FindingRecord> result = await repo.create(
+      part: part,
+      description: dictation,
+      severity: severity ?? FindingSeverity.medium,
+      inspectorName: inspector,
+    );
+    if (!context.mounted) return;
+    switch (result) {
+      case Success(:final model):
+        bloc.add(const FindingsRefreshRequested());
+        _say(
+          context,
+          '${model.severity.label} severity finding saved for ${part.name}: '
+          '${model.description}',
+        );
+      case Failure(:final errorMessage):
+        _say(context, errorMessage);
+    }
   }
 
   @override
@@ -268,6 +378,12 @@ class _InspectorView extends StatelessWidget {
                 c.selected != null && c.selected?.id != p.selected?.id,
             listener: (context, state) =>
                 _openInfoSheet(context, state.selected!),
+          ),
+          // The engine room (or ship) couldn't be opened: say why.
+          BlocListener<InspectorBloc, InspectorState>(
+            listenWhen: (p, c) =>
+                c.sceneError != null && c.sceneError != p.sceneError,
+            listener: (context, state) => _say(context, state.sceneError!),
           ),
         ],
         child: BlocBuilder<InspectorBloc, InspectorState>(
@@ -306,14 +422,23 @@ class _InspectorView extends StatelessWidget {
                               tooltip: state.isEngineRoom
                                   ? 'Back to ship'
                                   : 'Back to Home',
-                              onPressed: state.isEngineRoom
+                              onPressed: state.switchingScene
+                                  ? null
+                                  : state.isEngineRoom
                                   ? () => bloc.add(
                                       const ExitEngineRoomRequested())
                                   : () => context
                                       .read<MainShellCubit>()
                                       .select(MainTab.home),
                             ),
-                            if (state.isEngineRoom) ...[
+                            if (state.switchingScene) ...[
+                              const SizedBox(width: 8),
+                              _SceneChip(
+                                label: state.isEngineRoom
+                                    ? 'Returning to ship…'
+                                    : 'Opening engine room…',
+                              ),
+                            ] else if (state.isEngineRoom) ...[
                               const SizedBox(width: 8),
                               const _SceneChip(label: 'Engine Room'),
                             ],
@@ -322,7 +447,7 @@ class _InspectorView extends StatelessWidget {
                               key: const Key('reset_view_button'),
                               icon: Icons.refresh_rounded,
                               label: 'Reset view',
-                              onPressed: state.isReady
+                              onPressed: state.isReady && !state.switchingScene
                                   ? () => bloc.add(const ResetViewRequested())
                                   : null,
                             ),
@@ -330,7 +455,9 @@ class _InspectorView extends StatelessWidget {
                               key: const Key('part_list_button'),
                               icon: Icons.format_list_bulleted_rounded,
                               label: 'Part list',
-                              onPressed: state.isReady && state.catalog != null
+                              onPressed: state.isReady &&
+                                      !state.switchingScene &&
+                                      state.catalog != null
                                   ? () => _openPartList(context, state)
                                   : null,
                             ),
@@ -367,6 +494,8 @@ class _InspectorView extends StatelessWidget {
                           voiceService: getIt.isRegistered<VoiceService>()
                               ? getIt<VoiceService>()
                               : null,
+                          speech: _speechOutput(),
+                          selectedPartName: state.selected?.name,
                           onCommand: (cmd) => _handleVoiceCommand(context, bloc, cmd),
                         ),
                       ),
@@ -462,3 +591,6 @@ class _FpsChip extends StatelessWidget {
   }
 }
 
+/// Text-to-speech, if registered (absent in widget tests).
+SpeechOutput? _speechOutput() =>
+    getIt.isRegistered<SpeechOutput>() ? getIt<SpeechOutput>() : null;

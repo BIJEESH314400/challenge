@@ -36,6 +36,7 @@ void APIServiceLauncher() {
   getIt.registerLazySingleton<AppDatabase>(() => AppDatabase());
   getIt.registerLazySingleton<PhotoService>(() => PhotoService());
   getIt.registerLazySingleton<VoiceService>(() => SpeechToTextVoiceService());
+  getIt.registerLazySingleton<SpeechOutput>(() => FlutterTtsSpeechOutput());
 
   /// 2. API service + response handler.
   /// To use a real backend, register an HTTP implementation of
