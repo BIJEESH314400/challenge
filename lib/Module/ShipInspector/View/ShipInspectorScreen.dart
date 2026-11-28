@@ -291,15 +291,24 @@ class _InspectorView extends StatelessWidget {
   /// findings aloud, newest first.
   Future<void> _listFindings(BuildContext context, InspectorBloc bloc) async {
     final PartInfo? part = bloc.state.selected;
-    if (part == null) {
-      _say(context, _selectFirst);
-      return;
-    }
     final FindingsRepository? repo = getIt.isRegistered<FindingsRepository>()
         ? getIt<FindingsRepository>()
         : null;
     if (repo == null) {
       _say(context, 'Findings are not available right now.');
+      return;
+    }
+    if (part == null) {
+      // Nothing selected: read out the vessel's open findings instead.
+      final APIResult<List<FindingRecord>> open =
+          await repo.all(status: FindingStatus.open);
+      if (!context.mounted) return;
+      switch (open) {
+        case Success(:final model):
+          _say(context, FindingsSpeech.describeOpen(model));
+        case Failure(:final errorMessage):
+          _say(context, errorMessage);
+      }
       return;
     }
     final APIResult<List<FindingRecord>> result = await repo.forPart(part.id);

@@ -40,4 +40,22 @@ class FindingsSpeech {
     if (t.isEmpty) return '';
     return RegExp(r'[.!?]$').hasMatch(t) ? t : '$t.';
   }
+
+  /// "list findings" with no part selected: the open findings across the
+  /// vessel, newest first.
+  static String describeOpen(List<FindingRecord> open, {int max = 3}) {
+    if (open.isEmpty) return 'There are no open findings.';
+    final StringBuffer b = StringBuffer(
+      'There ${open.length == 1 ? 'is' : 'are'} ${_count(open.length, 'open finding')}. ',
+    );
+    if (open.length > max) b.write('The newest $max: ');
+    int i = 0;
+    for (final FindingRecord f in open.take(max)) {
+      i++;
+      b.write('$i. ${f.partName}, ${f.severity.label.toLowerCase()} severity: '
+          '${_sentence(f.description)} ');
+    }
+    b.write('Select a part to hear all of its findings.');
+    return b.toString().trim();
+  }
 }

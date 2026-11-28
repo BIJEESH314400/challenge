@@ -121,6 +121,19 @@ void main() {
       expect(s, contains('2. Low severity, closed: Loose bolt.'));
     });
 
+    test('no part selected: reads the newest open findings', () {
+      final String s = FindingsSpeech.describeOpen([
+        for (int i = 0; i < 4; i++)
+          finding('Leak $i', FindingSeverity.medium, FindingStatus.open,
+              DateTime(2026, 11, 20 + i)),
+      ]);
+      expect(s, startsWith('There are 4 open findings. The newest 3:'));
+      expect(s, contains('1. Main Engine, medium severity: Leak 0.'));
+      expect(s, isNot(contains('Leak 3')));
+      expect(s, endsWith('Select a part to hear all of its findings.'));
+      expect(FindingsSpeech.describeOpen(const []), 'There are no open findings.');
+    });
+
     test('no findings', () {
       expect(FindingsSpeech.describe('Boiler', const []),
           'Boiler has no findings.');

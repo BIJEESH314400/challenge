@@ -63,6 +63,10 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
   /// After "add finding": the next utterance is the finding's description.
   bool _dictating = false;
 
+  /// Incremented for every listening session; results and status updates
+  /// from an older session (arriving late after stop()) are ignored.
+  int _session = 0;
+
   @override
   void initState() {
     super.initState();
@@ -72,6 +76,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
 
   @override
   void dispose() {
+    _session++; // the closing sheet must ignore the "stopped" report
     _service?.stop();
     _textController.dispose();
     super.dispose();
@@ -83,9 +88,11 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
       setState(() => _error = VoiceErrors.unavailable);
       return;
     }
-    final bool ok = await service.initialize(onError: (e) {
-      if (mounted) setState(() => _error = e);
-    });
+    final bool ok = await service.initialize(
+      onError: (e) {
+        if (mounted) setState(() => _error = e);
+      },
+    );
     if (!mounted) return;
     if (!ok) {
       setState(() => _error = _error ?? VoiceErrors.unavailable);
@@ -97,26 +104,51 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
 
   Future<void> _startListening() async {
     final VoiceService? service = _service;
-    if (service == null || !mounted) return;
+    if (service == null || !mounted || _dispatched) return;
+    final int session = ++_session;
+    bool current() => mounted && session == _session && !_dispatched;
     setState(() {
-      _listening = true;
+      _listening = true; // optimistic; the recognizer's status confirms it
       _transcript = '';
       _error = null;
     });
-    await service.listen(
-      onResult: (words, isFinal) {
-        if (!mounted) return;
-        setState(() => _transcript = words);
-        if (isFinal && words.trim().isNotEmpty) {
-          _dispatch(words);
-        }
-      },
-      onError: (e) {
-        if (mounted) setState(() => _error = e);
-      },
-      timeout: Duration(seconds: _dictating ? 30 : 10),
-    );
-    if (mounted) setState(() => _listening = false);
+    try {
+      // Returns once the recognizer has STARTED; the mic state shown below
+      // follows onListeningChanged, not this future.
+      await service.listen(
+        onResult: (words, isFinal) {
+          if (!current()) return;
+          setState(() => _transcript = words);
+          if (isFinal && words.trim().isNotEmpty) _dispatch(words);
+        },
+        onError: (e) {
+          if (current()) setState(() => _error = e);
+        },
+        onListeningChanged: (on) {
+          if (current()) setState(() => _listening = on);
+        },
+        timeout: Duration(seconds: _dictating ? 30 : 10),
+      );
+    } catch (_) {
+      if (current()) {
+        setState(() {
+          _listening = false;
+          _error = VoiceErrors.describe('error_busy');
+        });
+      }
+    }
+  }
+
+  /// Mic button: start listening, or stop if it is already listening.
+  Future<void> _toggleMic() async {
+    if (!_available) return;
+    if (_listening) {
+      _session++; // ignore anything the stopped session still reports
+      setState(() => _listening = false);
+      await _service?.stop();
+    } else {
+      _startListening();
+    }
   }
 
   void _dispatch(String transcript) {
@@ -143,18 +175,21 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
 
   /// "add finding" with no description yet: ask for it and listen again.
   Future<void> _startDictation() async {
-    await _service?.stop();
-    if (!mounted) return;
+    if (_dictating) return; // a duplicate final result
+    _dictating = true; // set before any await: late results are dictation
+    _session++; // ...and the "add finding" session is closed
     setState(() {
-      _dictating = true;
       _transcript = '';
       _listening = false;
     });
     _textController.clear();
-    await widget.speech?.speak('Go ahead, describe the finding.');
+    await _service?.stop();
+    if (!mounted) return;
+    // Say the prompt fully before opening the mic, so the recognizer
+    // doesn't hear the app's own voice.
+    await widget.speech?.speakAndWait('Go ahead, describe the finding.');
     if (!_available) return;
-    // Let the spoken prompt finish so the recognizer doesn't hear it.
-    await Future<void>.delayed(const Duration(milliseconds: 1800));
+    await Future<void>.delayed(const Duration(milliseconds: 250));
     if (mounted && !_dispatched) _startListening();
   }
 
@@ -198,21 +233,27 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
           ),
           const SizedBox(height: 16),
           Center(
-            child: GestureDetector(
-              onTap: _available && !_listening ? _startListening : null,
-              child: Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: _listening
-                      ? AppColors.fail
-                      : scheme.primaryContainer,
-                ),
-                child: Icon(
-                  _listening ? Icons.mic_rounded : Icons.mic_none_rounded,
-                  size: 34,
-                  color: _listening ? Colors.white : scheme.onPrimaryContainer,
+            child: Semantics(
+              button: true,
+              label: _listening ? 'Stop listening' : 'Start listening',
+              child: GestureDetector(
+                onTap: _available ? _toggleMic : null,
+                child: Container(
+                  width: 72,
+                  height: 72,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _listening
+                        ? AppColors.fail
+                        : scheme.primaryContainer,
+                  ),
+                  child: Icon(
+                    _listening ? Icons.mic_rounded : Icons.mic_none_rounded,
+                    size: 34,
+                    color: _listening
+                        ? Colors.white
+                        : scheme.onPrimaryContainer,
+                  ),
                 ),
               ),
             ),
@@ -220,12 +261,14 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
           const SizedBox(height: 12),
           Text(
             _listening
-                ? (_dictating ? 'Listening… describe the finding' : 'Listening…')
+                ? (_dictating
+                      ? 'Listening… describe the finding (tap to stop)'
+                      : 'Listening… (tap to stop)')
                 : (_available
-                    ? (_dictating
-                        ? 'Tap the mic and describe the finding'
-                        : 'Tap the mic to speak again')
-                    : 'Voice unavailable'),
+                      ? (_dictating
+                            ? 'Tap the mic and describe the finding'
+                            : 'Tap the mic to speak again')
+                      : 'Voice unavailable'),
             textAlign: TextAlign.center,
             style: TextStyle(color: scheme.onSurfaceVariant),
           ),
@@ -245,10 +288,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
           ],
           if (_error != null) ...[
             const SizedBox(height: 12),
-            Text(
-              _error!,
-              style: const TextStyle(color: AppColors.fail),
-            ),
+            Text(_error!, style: const TextStyle(color: AppColors.fail)),
           ],
           const SizedBox(height: 16),
           Row(
@@ -266,10 +306,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
                 ),
               ),
               const SizedBox(width: 8),
-              FilledButton(
-                onPressed: _runText,
-                child: const Text('Run'),
-              ),
+              FilledButton(onPressed: _runText, child: const Text('Run')),
             ],
           ),
           const SizedBox(height: 8),
@@ -277,7 +314,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
             _dictating
                 ? 'Say e.g. "high severity, oil leak at the fuel pump flange".'
                 : 'Try: "show main engine", "list findings", "add finding", '
-                    '"reset view", "back to ship".',
+                      '"reset view", "back to ship".',
             style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
           ),
         ],

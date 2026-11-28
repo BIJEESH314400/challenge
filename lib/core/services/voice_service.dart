@@ -30,10 +30,14 @@ abstract class VoiceService {
   /// On failure [onError] gets a user-facing message (see [VoiceErrors]).
   Future<bool> initialize({void Function(String error)? onError});
 
-  /// Starts listening. [onResult] fires for partial and final results.
+  /// Starts listening and returns once the recognizer has started (not
+  /// when it stops). [onResult] fires for partial and final results;
+  /// [onListeningChanged] reports when the microphone is actually on or off,
+  /// which is what the UI must show.
   Future<void> listen({
     required void Function(String words, bool isFinal) onResult,
     void Function(String error)? onError,
+    void Function(bool listening)? onListeningChanged,
     Duration timeout = const Duration(seconds: 10),
   });
 
@@ -48,7 +52,19 @@ class SpeechToTextVoiceService implements VoiceService {
       : _speech = speech ?? SpeechToText();
 
   final SpeechToText _speech;
+  // speech_to_text keeps the callbacks from its FIRST initialize() call, so
+  // they forward to whichever sheet is listening now.
   void Function(String error)? _activeOnError;
+  void Function(bool listening)? _activeOnListening;
+  String? _localeId;
+
+  static const List<String> _phrases = [
+    'show main engine', 'list findings', 'add finding', 'reset view',
+    'back to ship', 'engine room', 'auxiliary engine', 'shaft line',
+    'main switchboard', 'ballast pump', 'fire pump', 'cooling pump',
+    'air compressor', 'boiler', 'crane', 'container', 'anchor windlass',
+    'high severity', 'medium severity', 'low severity',
+  ];
 
   @override
   Future<bool> initialize({void Function(String error)? onError}) async {
@@ -58,7 +74,11 @@ class SpeechToTextVoiceService implements VoiceService {
           final String message = VoiceErrors.describe(e.errorMsg);
           (_activeOnError ?? onError)?.call(message);
         },
-        onStatus: (_) {},
+        onStatus: (status) {
+          // 'listening' when the mic opens; 'notListening' / 'done' when it
+          // closes (silence, timeout, stop or error).
+          _activeOnListening?.call(status == SpeechToText.listeningStatus);
+        },
       );
       if (ok) return true;
       // initialize() returns false both when the user denies the mic and
@@ -78,16 +98,47 @@ class SpeechToTextVoiceService implements VoiceService {
   Future<void> listen({
     required void Function(String words, bool isFinal) onResult,
     void Function(String error)? onError,
+    void Function(bool listening)? onListeningChanged,
     Duration timeout = const Duration(seconds: 10),
   }) async {
     _activeOnError = onError;
+    _activeOnListening = onListeningChanged;
+    _localeId ??= await _englishLocale();
     await _speech.listen(
       onResult: (result) =>
           onResult(result.recognizedWords, result.finalResult),
-      listenFor: timeout,
-      pauseFor: const Duration(seconds: 3),
-      listenOptions: SpeechListenOptions(partialResults: true),
+      listenOptions: SpeechListenOptions(
+        partialResults: true,
+        cancelOnError: true,
+        listenFor: timeout,
+        pauseFor: const Duration(seconds: 3),
+        localeId: _localeId,
+        // Biases the recognizer towards the app's vocabulary.
+        contextualPhrases: _phrases,
+      ),
     );
+  }
+
+  /// The commands are English. Use the phone's own English variant if it is
+  /// set to one (en_IN, en_GB...); otherwise (phone in Malayalam, Hindi...)
+  /// still recognise English, preferring Indian English when installed.
+  Future<String?> _englishLocale() async {
+    try {
+      final LocaleName? system = await _speech.systemLocale();
+      if (system != null && system.localeId.toLowerCase().startsWith('en')) {
+        return system.localeId;
+      }
+      final List<LocaleName> all = await _speech.locales();
+      String? pick(String id) {
+        for (final LocaleName l in all) {
+          if (l.localeId.replaceAll('-', '_').toLowerCase() == id) return l.localeId;
+        }
+        return null;
+      }
+      return pick('en_in') ?? pick('en_us') ?? pick('en_gb') ?? 'en_US';
+    } catch (_) {
+      return null; // recognizer default
+    }
   }
 
   @override
@@ -102,12 +153,17 @@ class SpeechToTextVoiceService implements VoiceService {
 /// Text-to-speech, used to read findings aloud and confirm voice commands.
 abstract class SpeechOutput {
   Future<void> speak(String text);
+
+  /// Speaks [text] and completes when it has been said (used before opening
+  /// the microphone, so the recognizer doesn't hear the app's own prompt).
+  Future<void> speakAndWait(String text) => speak(text);
+
   Future<void> stop();
 }
 
 /// Real implementation backed by the `flutter_tts` package. Failures are
 /// swallowed: spoken feedback is a convenience, the UI shows the same text.
-class FlutterTtsSpeechOutput implements SpeechOutput {
+class FlutterTtsSpeechOutput extends SpeechOutput {
   FlutterTtsSpeechOutput([FlutterTts? tts]) : _tts = tts ?? FlutterTts();
 
   final FlutterTts _tts;
@@ -131,6 +187,22 @@ class FlutterTtsSpeechOutput implements SpeechOutput {
       await _tts.stop();
       await _tts.speak(text);
     } catch (_) {}
+  }
+
+  @override
+  Future<void> speakAndWait(String text) async {
+    if (text.trim().isEmpty) return;
+    try {
+      await _configure();
+      await _tts.stop();
+      await _tts.awaitSpeakCompletion(true);
+      await _tts.speak(text).timeout(const Duration(seconds: 8), onTimeout: () => null);
+    } catch (_) {
+    } finally {
+      try {
+        await _tts.awaitSpeakCompletion(false);
+      } catch (_) {}
+    }
   }
 
   @override
