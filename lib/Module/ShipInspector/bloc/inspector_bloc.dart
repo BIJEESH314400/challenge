@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/network/results.dart';
 import '../../../core/utils/dependencyInjection/api_service_launcher.dart';
+import '../../Findings/Repository/findings_repository.dart';
 import '../Repository/parts_repository.dart';
 import '../Repository/viewer_bridge.dart';
 import '../model/part_catalog.dart';
@@ -19,8 +20,13 @@ class InspectorBloc extends Bloc<InspectorEvent, InspectorState> {
   InspectorBloc({
     required ViewerBridge bridge,
     PartsRepository? partsRepository,
+    FindingsRepository? findingsRepository,
   })  : _bridge = bridge,
         _partsRepository = partsRepository ?? getIt<PartsRepository>(),
+        _findingsRepository = findingsRepository ??
+            (getIt.isRegistered<FindingsRepository>()
+                ? getIt<FindingsRepository>()
+                : null),
         super(const InspectorState()) {
     on<InspectorStarted>(_onStarted);
     on<ViewerMessageReceived>(_onViewerMessage);
@@ -28,11 +34,17 @@ class InspectorBloc extends Bloc<InspectorEvent, InspectorState> {
     on<NodeSelected>(_onNodeSelected);
     on<SelectionCleared>(_onCleared);
     on<ResetViewRequested>(_onReset);
+    on<ExitEngineRoomRequested>(
+        (e, emit) => _switchScene(InspectorScene.ship, emit));
+    on<EnterEngineRoomRequested>(
+        (e, emit) => _switchScene(InspectorScene.engineRoom, emit));
     on<ViewerReloadRequested>(_onReload);
+    on<FindingsRefreshRequested>(_onFindingsRefresh);
   }
 
   final ViewerBridge _bridge;
   final PartsRepository _partsRepository;
+  final FindingsRepository? _findingsRepository;
 
   Future<void> _onStarted(
       InspectorStarted event, Emitter<InspectorState> emit) async {
@@ -40,6 +52,18 @@ class InspectorBloc extends Bloc<InspectorEvent, InspectorState> {
     if (result case Success(:final model)) {
       emit(state.copyWith(catalog: model));
     }
+
+    final FindingsRepository? findingsRepo = _findingsRepository;
+    if (findingsRepo != null) {
+      await findingsRepo.seedIfNeeded();
+      final APIResult<Map<String, int>> countsResult =
+          await findingsRepo.openCountsByPart();
+      if (countsResult case Success(:final model)) {
+        emit(state.copyWith(openFindingsByPart: model));
+      }
+    }
+
+    await _syncBadgesIfReady(state.catalog, state.openFindingsByPart);
     // If the catalogue fails the 3D view still works; taps fall back to
     // nothing selected and the part list button stays disabled.
   }
@@ -57,9 +81,17 @@ class InspectorBloc extends Bloc<InspectorEvent, InspectorState> {
           progress: 1,
           preparing: false,
         ));
+        await _syncBadgesIfReady(state.catalog, state.openFindingsByPart);
       case ViewerError(:final message):
         emit(state.copyWith(status: InspectorStatus.error, errorMessage: message));
       case ViewerPartTapped(:final node):
+        // Engine-room geometry (floor, walls, pipes) is not a part.
+        if (node.startsWith('Room_')) {
+          if (state.selected != null) {
+            await _onCleared(const SelectionCleared(), emit);
+          }
+          break;
+        }
         final PartCatalog? catalog = state.catalog;
         if (catalog != null && node.isNotEmpty) {
           // Group-aware: a crane bolt resolves to the whole crane.
@@ -69,6 +101,7 @@ class InspectorBloc extends Bloc<InspectorEvent, InspectorState> {
         if (state.selected != null) await _onCleared(const SelectionCleared(), emit);
       case ViewerEngineRoomTapped():
         emit(state.copyWith(engineRoomRequests: state.engineRoomRequests + 1));
+        await _switchScene(InspectorScene.engineRoom, emit);
       case ViewerFps(:final value):
         emit(state.copyWith(fps: value));
       case ViewerBridgeReady() || ViewerUnknown():
@@ -99,7 +132,68 @@ class InspectorBloc extends Bloc<InspectorEvent, InspectorState> {
     await _bridge.resetView();
   }
 
-  void _onReload(ViewerReloadRequested event, Emitter<InspectorState> emit) {
-    emit(InspectorState(catalog: state.catalog));
+  Future<void> _onReload(
+      ViewerReloadRequested event, Emitter<InspectorState> emit) async {
+    final InspectorScene scene = state.scene;
+    emit(InspectorState(
+      catalog: state.catalog,
+      openFindingsByPart: state.openFindingsByPart,
+      scene: scene,
+    ));
+    if (scene == InspectorScene.engineRoom) {
+      await _bridge.enterEngineRoom();
+    } else {
+      await _bridge.exitEngineRoom();
+    }
+  }
+
+  /// Switches between the ship and the engine-room GLB scene. The viewer
+  /// page is reloaded with the matching model, so the screen shows its
+  /// loading overlay until the new scene reports `loaded`.
+  Future<void> _switchScene(
+      InspectorScene scene, Emitter<InspectorState> emit) async {
+    if (state.scene == scene) return;
+    emit(state.copyWith(
+      scene: scene,
+      status: InspectorStatus.loading,
+      progress: 0,
+      preparing: false,
+      clearSelected: true,
+      clearError: true,
+    ));
+    if (scene == InspectorScene.engineRoom) {
+      await _bridge.enterEngineRoom();
+    } else {
+      await _bridge.exitEngineRoom();
+    }
+  }
+
+  Future<void> _onFindingsRefresh(
+      FindingsRefreshRequested event, Emitter<InspectorState> emit) async {
+    final FindingsRepository? findingsRepo = _findingsRepository;
+    if (findingsRepo == null) return;
+    final APIResult<Map<String, int>> countsResult =
+        await findingsRepo.openCountsByPart();
+    if (countsResult case Success(:final model)) {
+      emit(state.copyWith(openFindingsByPart: model));
+      await _syncBadgesIfReady(state.catalog, model);
+    }
+  }
+
+  Future<void> _syncBadgesIfReady(
+      PartCatalog? catalog, Map<String, int> counts) async {
+    if (!state.isReady || catalog == null) return;
+    final Map<String, String> rawById = {
+      for (final PartInfo p in catalog.allParts)
+        if (p.isEngineRoom == state.isEngineRoom) p.id: p.rawName,
+    };
+    final Map<String, int> countsByNode = {};
+    for (final MapEntry<String, int> entry in counts.entries) {
+      final String? raw = rawById[entry.key];
+      if (raw != null && entry.value > 0) {
+        countsByNode[raw] = entry.value;
+      }
+    }
+    await _bridge.setBadges(countsByNode);
   }
 }

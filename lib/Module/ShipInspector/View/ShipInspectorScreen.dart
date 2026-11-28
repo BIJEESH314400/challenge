@@ -5,17 +5,21 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-import '../../../Widgets/state_views.dart';
+import 'package:challenge/widgets/state_views.dart';
 import '../../../core/config/config.dart';
 import '../../../core/services/local_asset_server.dart';
+import '../../../core/services/voice_service.dart';
 import '../../../core/utils/appColor/appColor.dart';
 import '../../../core/utils/dependencyInjection/api_service_launcher.dart';
+import '../../Findings/View/widgets/add_finding_dialog.dart';
+import '../../Findings/model/finding_record.dart';
 import '../../MainShell/bloc/main_shell_cubit.dart';
 import '../../PartRecord/View/RecordInspectionScreen.dart';
 import '../Repository/viewer_bridge.dart';
 import '../bloc/inspector_bloc.dart';
 import '../bloc/inspector_event.dart';
 import '../bloc/inspector_state.dart';
+import '../voice/voice_command.dart';
 import '../model/part_catalog.dart';
 import '../model/viewer_message.dart';
 import 'widgets/inspector_bottom_bar.dart';
@@ -23,6 +27,7 @@ import 'widgets/inspector_loading_overlay.dart';
 import 'widgets/inspector_overlay_button.dart';
 import 'widgets/part_info_sheet.dart';
 import 'widgets/part_list_sheet.dart';
+import 'widgets/voice_command_sheet.dart';
 
 /// 3D Inspector tab: three.js ship viewer in a WebView + Flutter overlays.
 class ShipInspectorScreen extends StatelessWidget {
@@ -91,8 +96,12 @@ class _ShipInspectorScreenState extends State<_ShipInspectorView> {
             _bloc.add(ViewerMessageReceived(ViewerMessage.parse(m.message))),
       );
     // Flutter -> JS goes through the bridge the Bloc owns.
-    _bloc = InspectorBloc(bridge: WebViewViewerBridge(_controller))
-      ..add(const InspectorStarted());
+    _bloc = InspectorBloc(
+      bridge: WebViewViewerBridge(
+        _controller,
+        getIt<LocalAssetServer>(),
+      ),
+    )..add(const InspectorStarted());
     _startViewer();
   }
 
@@ -117,8 +126,8 @@ class _ShipInspectorScreenState extends State<_ShipInspectorView> {
   }
 
   void _retry() {
+    // The Bloc reloads whichever scene is active (ship or engine room).
     _bloc.add(const ViewerReloadRequested());
-    _startViewer();
   }
 
   @override
@@ -153,11 +162,14 @@ class _InspectorView extends StatelessWidget {
 
   /// Info sheet for the selected part -> Record Inspection / Add Finding.
   Future<void> _openInfoSheet(BuildContext context, PartInfo part) async {
+    final InspectorBloc bloc = context.read<InspectorBloc>();
     final Set<String> partTicks = ticks.putIfAbsent(part.id, () => <String>{});
     final PartSheetResult? result = await PartInfoSheet.show(
       context,
       part: part,
       ticks: partTicks,
+      openFindings: bloc.state.openFindingsFor(part.id),
+      onFindingsChanged: () => bloc.add(const FindingsRefreshRequested()),
     );
     if (result == null || !context.mounted) return;
     switch (result.action) {
@@ -167,7 +179,18 @@ class _InspectorView extends StatelessWidget {
         // A saved record starts a fresh checklist next time.
         if (saved == true) partTicks.clear();
       case PartSheetAction.addFinding:
-        _comingSoon(context, 'Adding findings');
+        final FindingRecord? created = await AddFindingDialog.show(
+          context,
+          part: part,
+        );
+        if (created != null && context.mounted) {
+          bloc.add(const FindingsRefreshRequested());
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(content: Text('Finding added for ${part.name}')),
+            );
+        }
     }
   }
 
@@ -175,9 +198,55 @@ class _InspectorView extends StatelessWidget {
     final PartCatalog? catalog = state.catalog;
     if (catalog == null) return;
     final PartInfo? picked =
-        await PartListSheet.show(context, catalog, selectedId: state.selected?.id);
+        await PartListSheet.show(context, catalog, selectedId: state.selected?.id, engineRoom: state.isEngineRoom);
     if (picked != null && context.mounted) {
       context.read<InspectorBloc>().add(PartSelected(picked)); // zooms like a tap
+    }
+  }
+
+  void _handleVoiceCommand(
+    BuildContext context,
+    InspectorBloc bloc,
+    VoiceCommand command,
+  ) {
+    switch (command) {
+      case VoiceEnterEngineRoom():
+        bloc.add(const EnterEngineRoomRequested());
+      case VoiceExitEngineRoom():
+        bloc.add(const ExitEngineRoomRequested());
+      case VoiceResetView():
+        bloc.add(const ResetViewRequested());
+      case VoiceClearSelection():
+        bloc.add(const SelectionCleared());
+      case VoicePartList():
+        _openPartList(context, bloc.state);
+      case VoiceRecordInspection():
+        if (bloc.state.selected != null) {
+          _openInfoSheet(context, bloc.state.selected!);
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Select a part first')),
+          );
+        }
+      case VoiceAddFinding():
+        if (bloc.state.selected != null) {
+          _openInfoSheet(context, bloc.state.selected!);
+        }
+      case VoiceSelectPart(:final query):
+        final PartCatalog? catalog = bloc.state.catalog;
+        if (catalog == null) return;
+        final List<PartInfo> matches = catalog.search(query);
+        if (matches.isEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('No part matching "$query"')),
+          );
+          return;
+        }
+        bloc.add(PartSelected(matches.first));
+      case VoiceUnknown(:final transcript):
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Not understood: "$transcript"')),
+        );
     }
   }
 
@@ -193,10 +262,6 @@ class _InspectorView extends StatelessWidget {
       value: SystemUiOverlayStyle.light,
       child: MultiBlocListener(
         listeners: [
-          BlocListener<InspectorBloc, InspectorState>(
-            listenWhen: (p, c) => c.engineRoomRequests > p.engineRoomRequests,
-            listener: (context, _) => _comingSoon(context, 'The engine room'),
-          ),
           // A new part was selected (tap or part list): open its info sheet.
           BlocListener<InspectorBloc, InspectorState>(
             listenWhen: (p, c) =>
@@ -238,11 +303,20 @@ class _InspectorView extends StatelessWidget {
                           children: [
                             InspectorOverlayButton(
                               icon: Icons.arrow_back_rounded,
-                              tooltip: 'Back to Home',
-                              onPressed: () => context
-                                  .read<MainShellCubit>()
-                                  .select(MainTab.home),
+                              tooltip: state.isEngineRoom
+                                  ? 'Back to ship'
+                                  : 'Back to Home',
+                              onPressed: state.isEngineRoom
+                                  ? () => bloc.add(
+                                      const ExitEngineRoomRequested())
+                                  : () => context
+                                      .read<MainShellCubit>()
+                                      .select(MainTab.home),
                             ),
+                            if (state.isEngineRoom) ...[
+                              const SizedBox(width: 8),
+                              const _SceneChip(label: 'Engine Room'),
+                            ],
                             const Spacer(),
                             InspectorOverlayButton(
                               key: const Key('reset_view_button'),
@@ -274,11 +348,27 @@ class _InspectorView extends StatelessWidget {
                       bottom: 16,
                       child: InspectorBottomBar(
                         selected: state.selected,
+                        title: state.isEngineRoom
+                            ? 'Engine Room'
+                            : Config.vesselName,
+                        emptyHint: state.isEngineRoom
+                            ? 'Tap a machine to inspect it'
+                            : 'Tap a part to inspect it',
+                        openFindingsCount: state.selected == null
+                            ? 0
+                            : state.openFindingsFor(state.selected!.id),
+                        totalOpenFindings: state.totalOpenFindings,
                         onOpenDetails: state.selected == null
                             ? null
                             : () => _openInfoSheet(context, state.selected!),
                         onClearSelection: () => bloc.add(const SelectionCleared()),
-                        onMic: () => _comingSoon(context, 'Voice control'),
+                        onMic: () => VoiceCommandSheet.show(
+                          context,
+                          voiceService: getIt.isRegistered<VoiceService>()
+                              ? getIt<VoiceService>()
+                              : null,
+                          onCommand: (cmd) => _handleVoiceCommand(context, bloc, cmd),
+                        ),
                       ),
                     ),
 
@@ -320,6 +410,32 @@ class _InspectorView extends StatelessWidget {
   }
 }
 
+class _SceneChip extends StatelessWidget {
+  const _SceneChip({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: AppColors.pillFill,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.pillBorder),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
+        ),
+      ),
+    );
+  }
+}
+
 class _FpsChip extends StatelessWidget {
   const _FpsChip({required this.fps});
 
@@ -345,3 +461,4 @@ class _FpsChip extends StatelessWidget {
     );
   }
 }
+

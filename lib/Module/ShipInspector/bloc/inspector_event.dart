@@ -39,7 +39,22 @@ class ResetViewRequested extends InspectorEvent {
   const ResetViewRequested();
 }
 
+/// Leave the engine-room scene and return to the ship.
+class ExitEngineRoomRequested extends InspectorEvent {
+  const ExitEngineRoomRequested();
+}
+
+/// Enter the engine-room scene via voice or UI.
+class EnterEngineRoomRequested extends InspectorEvent {
+  const EnterEngineRoomRequested();
+}
+
 /// After an error: the screen reloads the WebView.
 class ViewerReloadRequested extends InspectorEvent {
   const ViewerReloadRequested();
+}
+
+/// Reloads open finding counts from SQLite and syncs 3D badges.
+class FindingsRefreshRequested extends InspectorEvent {
+  const FindingsRefreshRequested();
 }

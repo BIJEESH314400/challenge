@@ -45,6 +45,7 @@ void main() {
     final sub = cubit.stream.listen(states.add);
 
     await cubit.loadDashboard();
+    await Future<void>.delayed(Duration.zero);
     await sub.cancel();
 
     expect(states.first, isA<ApiLoading>());
@@ -71,9 +72,11 @@ void main() {
     final sub = cubit.stream.listen(states.add);
 
     await cubit.refresh();
+    await Future<void>.delayed(Duration.zero);
     await sub.cancel();
 
     expect(states.whereType<ApiLoading>(), isEmpty);
+    expect(cubit.state, isA<ApiSuccess<DashboardModel>>());
     await cubit.close();
   });
 

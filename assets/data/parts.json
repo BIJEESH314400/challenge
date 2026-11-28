@@ -1,6 +1,7 @@
 {
   "version": 1,
   "source": "container-ship.glb",
+  "engineRoomSource": "engine-room.glb",
   "checklists": {
     "container": [
       "Doors open, close and seal correctly",
@@ -91,6 +92,63 @@
       "Propeller nut and locking device secure",
       "Stern tube seal free of oil leaks",
       "Shaft rotates freely, no abnormal vibration"
+    ],
+    "engine_room": [
+      "Space clean, lit and free of oil or water accumulation",
+      "Emergency escape route and lighting unobstructed",
+      "Fire detection and extinguishing equipment ready",
+      "Pipes, valves and lagging free of leaks",
+      "Bilge level normal and bilge pump operational"
+    ],
+    "main_engine": [
+      "Crankcase, turbocharger and exhaust free of leaks",
+      "Lubricating oil pressure and temperature normal",
+      "Cooling water and sea-water systems leak-free",
+      "Fuel injection and governor response normal",
+      "Safety trips and alarms tested",
+      "Foundation bolts and resilient mounts secure"
+    ],
+    "aux_engine": [
+      "Lubricating oil and coolant levels normal",
+      "No fuel, oil or water leaks",
+      "Exhaust and turbocharger condition acceptable",
+      "Start/stop and safety alarms tested",
+      "Foundation mounts secure"
+    ],
+    "pump": [
+      "Mechanical seal and gland free of leaks",
+      "Suction and discharge valves and gauges OK",
+      "Motor or engine coupling guard secure",
+      "Auto-start and pressure switch tested",
+      "Foundation bolts tight"
+    ],
+    "compressor": [
+      "Oil level and separator condition normal",
+      "Cooling and ventilation clear",
+      "Safety valve and pressure gauge in date",
+      "Unloader and auto-start working",
+      "No air leaks at couplings"
+    ],
+    "boiler": [
+      "Water level and gauge glass normal",
+      "Burner flame and fuel supply stable",
+      "Safety valve and pressure controls tested",
+      "Insulation and casing intact",
+      "Blow-down and feed-water systems OK"
+    ],
+    "switchboard": [
+      "Breakers and indicators labelled and functional",
+      "Busbars and connections free of overheating",
+      "Earth-fault and insulation monitoring OK",
+      "Panel doors, interlocks and covers secure",
+      "Emergency generator changeover tested"
+    ],
+    "shaft": [
+      "Shaft-line bearings free of overheating or vibration",
+      "Stern tube seal and lubricator OK",
+      "Coupling bolts and guards secure",
+      "No abnormal noise or run-out",
+      "Turning gear interlock working"
     ],
     "default": [
       "Visual condition acceptable",
@@ -322,6 +380,13 @@
       "category": "Hull Fittings",
       "assembly": "Hull",
       "checklist": "fitting"
+    },
+    {
+      "prefix": "EngineRoom_",
+      "name": "Engine Room Equipment {n}",
+      "category": "Engine Room",
+      "assembly": "Engine Room",
+      "checklist": "engine_room"
     }
   ],
   "overrides": {
@@ -348,6 +413,78 @@
       "category": "Cargo Handling",
       "assembly": "Gantry Crane",
       "checklist": "crane"
+    },
+    "EngineRoom_AirCompressor1": {
+      "name": "Air Compressor 1",
+      "category": "Engine Room",
+      "assembly": "Engine Room · Compressed Air",
+      "checklist": "compressor"
+    },
+    "EngineRoom_AirCompressor2": {
+      "name": "Air Compressor 2",
+      "category": "Engine Room",
+      "assembly": "Engine Room · Compressed Air",
+      "checklist": "compressor"
+    },
+    "EngineRoom_AuxEngine1": {
+      "name": "Auxiliary Engine 1",
+      "category": "Engine Room",
+      "assembly": "Engine Room · Power Generation",
+      "checklist": "aux_engine"
+    },
+    "EngineRoom_AuxEngine2": {
+      "name": "Auxiliary Engine 2",
+      "category": "Engine Room",
+      "assembly": "Engine Room · Power Generation",
+      "checklist": "aux_engine"
+    },
+    "EngineRoom_AuxEngine3": {
+      "name": "Auxiliary Engine 3",
+      "category": "Engine Room",
+      "assembly": "Engine Room · Power Generation",
+      "checklist": "aux_engine"
+    },
+    "EngineRoom_BallastPump": {
+      "name": "Ballast Pump",
+      "category": "Engine Room",
+      "assembly": "Engine Room · Pump Room",
+      "checklist": "pump"
+    },
+    "EngineRoom_Boiler": {
+      "name": "Auxiliary Boiler",
+      "category": "Engine Room",
+      "assembly": "Engine Room · Steam",
+      "checklist": "boiler"
+    },
+    "EngineRoom_CoolingPump": {
+      "name": "Cooling Water Pump",
+      "category": "Engine Room",
+      "assembly": "Engine Room · Pump Room",
+      "checklist": "pump"
+    },
+    "EngineRoom_FirePump": {
+      "name": "Fire Pump",
+      "category": "Engine Room",
+      "assembly": "Engine Room · Pump Room",
+      "checklist": "pump"
+    },
+    "EngineRoom_MainEngine": {
+      "name": "Main Engine",
+      "category": "Engine Room",
+      "assembly": "Engine Room · Propulsion",
+      "checklist": "main_engine"
+    },
+    "EngineRoom_MainSwitchboard": {
+      "name": "Main Switchboard",
+      "category": "Engine Room",
+      "assembly": "Engine Room · Electrical",
+      "checklist": "switchboard"
+    },
+    "EngineRoom_ShaftLine": {
+      "name": "Shaft Line",
+      "category": "Engine Room",
+      "assembly": "Engine Room · Propulsion",
+      "checklist": "shaft"
     },
     "Help": {
       "assembly": "Accommodation Block"
@@ -2076,6 +2213,18 @@
     "Ship_Anchor002",
     "Ship_Body",
     "Ship_Building",
-    "Ship_Handrail"
+    "Ship_Handrail",
+    "EngineRoom_AirCompressor1",
+    "EngineRoom_AirCompressor2",
+    "EngineRoom_AuxEngine1",
+    "EngineRoom_AuxEngine2",
+    "EngineRoom_AuxEngine3",
+    "EngineRoom_BallastPump",
+    "EngineRoom_Boiler",
+    "EngineRoom_CoolingPump",
+    "EngineRoom_FirePump",
+    "EngineRoom_MainEngine",
+    "EngineRoom_MainSwitchboard",
+    "EngineRoom_ShaftLine"
   ]
 }

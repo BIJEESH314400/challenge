@@ -12,5 +12,6 @@ IconData partCategoryIcon(String category) => switch (category) {
       'Superstructure' => Icons.apartment_outlined,
       'Safety' => Icons.health_and_safety_outlined,
       'Propulsion' => Icons.cyclone_outlined,
+      'Engine Room' => Icons.settings_outlined,
       _ => Icons.widgets_outlined,
     };

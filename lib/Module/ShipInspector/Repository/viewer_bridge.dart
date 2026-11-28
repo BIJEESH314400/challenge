@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../../../core/config/config.dart';
+import '../../../core/services/local_asset_server.dart';
+
 /// Commands Flutter sends to the 3D viewer.
 /// The Bloc depends on this abstract class, not on the WebView, so it can be
 /// unit-tested with a fake bridge (no WebView, no 3D).
@@ -18,13 +21,21 @@ abstract class ViewerBridge {
 
   /// Red counters over parts: node name -> count (0 hides it).
   Future<void> setBadges(Map<String, int> countsByNode);
+
+  /// Loads the separate engine-room scene (12 EngineRoom_* machines).
+  /// Default no-op so simple test doubles don't have to implement navigation.
+  Future<void> enterEngineRoom() async {}
+
+  /// Reloads the ship scene after the engine room.
+  Future<void> exitEngineRoom() async {}
 }
 
 /// Real implementation: calls `window.viewer.*` inside the WebView.
 class WebViewViewerBridge implements ViewerBridge {
-  WebViewViewerBridge(this._controller);
+  WebViewViewerBridge(this._controller, this._server);
 
   final WebViewController _controller;
+  final LocalAssetServer _server;
 
   /// Arguments go through jsonEncode, so names can never break the JS
   /// (no string concatenation of raw values).
@@ -36,6 +47,28 @@ class WebViewViewerBridge implements ViewerBridge {
       );
     } catch (e) {
       debugPrint('ViewerBridge.$function failed: $e');
+    }
+  }
+
+  /// The engine room is a separate GLB scene: the same viewer page is
+  /// reloaded with a different `model` query (and `hotspot=0` so the ship's
+  /// engine-room hotspot is hidden).
+  Future<void> _openViewer({
+    required String model,
+    String? modelLow,
+    bool hotspot = true,
+  }) async {
+    try {
+      await _server.start();
+      await _controller.loadRequest(
+        _server.url('/web/viewer.html', {
+          'model': model,
+          if (modelLow != null) 'modelLow': modelLow,
+          if (!hotspot) 'hotspot': '0',
+        }),
+      );
+    } catch (e) {
+      debugPrint('ViewerBridge scene load failed: $e');
     }
   }
 
@@ -57,4 +90,16 @@ class WebViewViewerBridge implements ViewerBridge {
             {'node': e.key, 'count': e.value},
         ],
       ]);
+
+  @override
+  Future<void> enterEngineRoom() => _openViewer(
+        model: Config.engineRoomModelPath,
+        hotspot: false,
+      );
+
+  @override
+  Future<void> exitEngineRoom() => _openViewer(
+        model: Config.shipModelPath,
+        modelLow: Config.shipModelLowPath,
+      );
 }

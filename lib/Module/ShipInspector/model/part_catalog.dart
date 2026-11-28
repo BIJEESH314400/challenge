@@ -27,6 +27,9 @@ class PartInfo extends Equatable {
 
   bool get isGroup => members.length > 1;
 
+  /// True for the separate engine-room scene's machines.
+  bool get isEngineRoom => category == 'Engine Room';
+
   @override
   List<Object?> get props =>
       [id, name, category, assembly, checklist, members, rawName];

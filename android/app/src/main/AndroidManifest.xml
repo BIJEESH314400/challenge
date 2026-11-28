@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Needed for the WebView to reach the app's own local asset server (127.0.0.1) -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Voice commands -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <application
         android:label="MarineInspect 3D"
         android:name="${applicationName}"

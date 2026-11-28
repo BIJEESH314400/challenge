@@ -28,8 +28,10 @@ class SqfliteInspectionDataSource implements InspectionLocalDataSource {
   @override
   Future<List<InspectionRecord>> all() async {
     final db = await _appDatabase.database;
-    final rows =
-        await db.query(AppDatabase.inspections, orderBy: 'created_at DESC');
+    final rows = await db.query(
+      AppDatabase.inspections,
+      orderBy: 'created_at DESC, rowid DESC',
+    );
     return rows.map(InspectionRecord.fromMap).toList();
   }
 
@@ -41,7 +43,7 @@ class SqfliteInspectionDataSource implements InspectionLocalDataSource {
       AppDatabase.inspections,
       where: 'part_id = ?',
       whereArgs: [partId],
-      orderBy: 'created_at DESC',
+      orderBy: 'created_at DESC, rowid DESC',
     );
     return rows.map(InspectionRecord.fromMap).toList();
   }

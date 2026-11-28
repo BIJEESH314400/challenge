@@ -7,22 +7,28 @@ import 'part_category_icon.dart';
 /// Searchable part list (brief req. 6). Returns the picked part, which the
 /// screen then selects and zooms to exactly like a tap.
 class PartListSheet extends StatefulWidget {
-  const PartListSheet({super.key, required this.catalog, this.selectedId});
+  const PartListSheet({super.key, required this.catalog, this.selectedId, this.engineRoom = false});
 
   final PartCatalog catalog;
   final String? selectedId;
+  final bool engineRoom;
 
   static Future<PartInfo?> show(
     BuildContext context,
     PartCatalog catalog, {
     String? selectedId,
+    bool engineRoom = false,
   }) {
     return showModalBottomSheet<PartInfo>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      builder: (_) => PartListSheet(catalog: catalog, selectedId: selectedId),
+      builder: (_) => PartListSheet(
+        catalog: catalog,
+        selectedId: selectedId,
+        engineRoom: engineRoom,
+      ),
     );
   }
 
@@ -42,8 +48,18 @@ class _PartListSheetState extends State<PartListSheet> {
 
   List<PartInfo> get _results => widget.catalog
       .search(_search.text)
+      .where((p) => p.isEngineRoom == widget.engineRoom)
       .where((p) => _category == null || p.category == _category)
       .toList();
+
+  List<String> get _categories {
+    final Set<String> set = widget.catalog.allParts
+        .where((p) => p.isEngineRoom == widget.engineRoom)
+        .map((p) => p.category)
+        .toSet();
+    final List<String> list = set.toList()..sort();
+    return list;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -100,7 +116,7 @@ class _PartListSheetState extends State<PartListSheet> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               children: [
                 _chip('All', null),
-                for (final String c in widget.catalog.categories) _chip(c, c),
+                for (final String c in _categories) _chip(c, c),
               ],
             ),
           ),

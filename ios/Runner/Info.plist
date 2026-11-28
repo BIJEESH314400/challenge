@@ -7,9 +7,6 @@
 	<string>Take evidence photos for inspection records and findings.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose evidence photos for inspection records and findings.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Record video evidence and use voice commands.</string>
-	<!-- Lets the 3D viewer WebView load from the app's local asset server -->
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
@@ -27,6 +24,10 @@
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>MarineInspect uses the microphone for voice commands.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>MarineInspect uses speech recognition to navigate the 3D inspector.</string>
 	<key>CFBundleName</key>
 	<string>challenge</string>
 	<key>CFBundlePackageType</key>

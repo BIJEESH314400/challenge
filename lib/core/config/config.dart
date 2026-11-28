@@ -15,6 +15,9 @@ class Config {
   /// by the viewer on low-end phones (<= 3 GB RAM).
   static const String shipModelLowPath = '/models/container-ship-mobile.glb';
 
+  /// Separate engine-room scene (12 selectable machines, EngineRoom_* nodes).
+  static const String engineRoomModelPath = '/models/engine-room.glb';
+
   /// Minimum time the splash stays visible (so the branding is readable).
   static const Duration splashMinDuration = Duration(milliseconds: 2400);
 

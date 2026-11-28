@@ -1,7 +1,12 @@
+import 'package:challenge/widgets/state_views.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../Widgets/state_views.dart';
+import '../../../../core/network/results.dart';
 import '../../../../core/utils/appColor/appColor.dart';
+import '../../../../core/utils/dependencyInjection/api_service_launcher.dart';
+import '../../../Findings/Repository/findings_repository.dart';
+import '../../../Findings/View/widgets/finding_tile.dart';
+import '../../../Findings/model/finding_record.dart';
 import '../../model/part_catalog.dart';
 import 'part_category_icon.dart';
 
@@ -28,17 +33,26 @@ class PartInfoSheet extends StatefulWidget {
     required this.part,
     required this.ticks,
     this.openFindings = 0,
+    this.initialTab = 0,
+    this.findingsRepository,
+    this.onFindingsChanged,
   });
 
   final PartInfo part;
   final Set<String> ticks;
   final int openFindings;
+  final int initialTab;
+  final FindingsRepository? findingsRepository;
+  final VoidCallback? onFindingsChanged;
 
   static Future<PartSheetResult?> show(
     BuildContext context, {
     required PartInfo part,
     required Set<String> ticks,
     int openFindings = 0,
+    int initialTab = 0,
+    FindingsRepository? findingsRepository,
+    VoidCallback? onFindingsChanged,
   }) {
     return showModalBottomSheet<PartSheetResult>(
       context: context,
@@ -51,6 +65,9 @@ class PartInfoSheet extends StatefulWidget {
         part: part,
         ticks: ticks,
         openFindings: openFindings,
+        initialTab: initialTab,
+        findingsRepository: findingsRepository,
+        onFindingsChanged: onFindingsChanged,
       ),
     );
   }
@@ -60,12 +77,172 @@ class PartInfoSheet extends StatefulWidget {
 }
 
 class _PartInfoSheetState extends State<PartInfoSheet> {
-  int _tab = 0; // 0 = Checklist, 1 = Findings
+  late int _tab; // 0 = Checklist, 1 = Findings
+  FindingsRepository? _repo;
+  bool _loading = false;
+  bool _loaded = false;
+  String? _error;
+  String? _actionError;
+  List<FindingRecord> _findings = const [];
+  final Set<String> _togglingIds = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _tab = widget.initialTab.clamp(0, 1);
+    _repo = widget.findingsRepository ??
+        (getIt.isRegistered<FindingsRepository>()
+            ? getIt<FindingsRepository>()
+            : null);
+    if (_repo != null) {
+      _loading = true;
+      _loadFindings(fromInit: true);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant PartInfoSheet oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final FindingsRepository? nextRepo = widget.findingsRepository ??
+        (getIt.isRegistered<FindingsRepository>()
+            ? getIt<FindingsRepository>()
+            : null);
+    if (oldWidget.part.id != widget.part.id || !identical(_repo, nextRepo)) {
+      _repo = nextRepo;
+      _loaded = false;
+      _loading = nextRepo != null;
+      _findings = const [];
+      _error = null;
+      _actionError = null;
+      if (_repo != null) {
+        _loadFindings(fromInit: true);
+      }
+    }
+  }
+
+  int get _openCount => _loaded
+      ? _findings.where((FindingRecord f) => f.isOpen).length
+      : widget.openFindings;
+
+  Future<void> _loadFindings({bool fromInit = false}) async {
+    final FindingsRepository? repo = _repo;
+    if (repo == null) return;
+    if (!fromInit) {
+      setState(() {
+        _loading = true;
+        _error = null;
+        _actionError = null;
+      });
+    }
+    final APIResult<List<FindingRecord>> result =
+        await repo.forPart(widget.part.id);
+    if (!mounted) return;
+    switch (result) {
+      case Success(:final model):
+        setState(() {
+          _loading = false;
+          _loaded = true;
+          _error = null;
+          _findings = model;
+        });
+      case Failure(:final errorMessage):
+        setState(() {
+          _loading = false;
+          _error = errorMessage;
+        });
+    }
+  }
+
+  Future<void> _toggleStatus(FindingRecord finding) async {
+    final FindingsRepository? repo = _repo;
+    if (repo == null || _togglingIds.contains(finding.id)) return;
+    setState(() {
+      _togglingIds.add(finding.id);
+      _actionError = null;
+    });
+    final APIResult<FindingRecord> result = await repo.toggleStatus(finding.id);
+    if (!mounted) return;
+    switch (result) {
+      case Success(:final model):
+        setState(() {
+          _togglingIds.remove(finding.id);
+          _findings = _findings
+              .map((FindingRecord f) => f.id == model.id ? model : f)
+              .toList();
+        });
+        widget.onFindingsChanged?.call();
+      case Failure(:final errorMessage):
+        setState(() {
+          _togglingIds.remove(finding.id);
+          _actionError = errorMessage;
+        });
+    }
+  }
 
   PartSheetResult _result(PartSheetAction action) => PartSheetResult(action, {
         for (final String item in widget.part.checklist)
           item: widget.ticks.contains(item),
       });
+
+  Widget _buildFindingsTab(ColorScheme scheme) {
+    if (_loading && !_loaded) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 32),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (_error != null) {
+      return SingleChildScrollView(
+        child: ErrorStateView(
+          message: _error!,
+          onRetry: _loadFindings,
+        ),
+      );
+    }
+    if (_findings.isEmpty) {
+      return ListView(
+        shrinkWrap: true,
+        children: const [
+          EmptyStateView(
+            icon: Icons.flag_outlined,
+            title: 'No findings yet',
+            message: 'Use "Add Finding" to report a defect on this part.',
+          ),
+        ],
+      );
+    }
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_actionError != null) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.fail.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppColors.fail),
+              ),
+              child: Text(
+                _actionError!,
+                style: TextStyle(fontSize: 12.5, color: scheme.onSurface),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+          for (int i = 0; i < _findings.length; i++) ...[
+            FindingTile(
+              finding: _findings[i],
+              toggling: _togglingIds.contains(_findings[i].id),
+              onToggleStatus: () => _toggleStatus(_findings[i]),
+            ),
+            if (i < _findings.length - 1) const SizedBox(height: 8),
+          ],
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -99,8 +276,7 @@ class _PartInfoSheetState extends State<PartInfoSheet> {
                         ),
                       ),
                     ),
-                    if (widget.openFindings > 0)
-                      _OpenPill(count: widget.openFindings),
+                    if (_openCount > 0) _OpenPill(count: _openCount),
                   ],
                 ),
                 const SizedBox(height: 2),
@@ -170,7 +346,7 @@ class _PartInfoSheetState extends State<PartInfoSheet> {
                   onTap: () => setState(() => _tab = 0),
                 ),
                 _TabButton(
-                  label: 'Findings (${widget.openFindings})',
+                  label: 'Findings ($_openCount)',
                   selected: _tab == 1,
                   onTap: () => setState(() => _tab = 1),
                 ),
@@ -198,17 +374,7 @@ class _PartInfoSheetState extends State<PartInfoSheet> {
                       );
                     },
                   )
-                : ListView(
-                    shrinkWrap: true,
-                    children: const [
-                      // Filled by the Findings module (next step).
-                      EmptyStateView(
-                        icon: Icons.flag_outlined,
-                        title: 'No findings yet',
-                        message: 'Use "Add Finding" to report a defect on this part.',
-                      ),
-                    ],
-                  ),
+                : _buildFindingsTab(scheme),
           ),
 
           // ---------------------------------------------------------- actions

@@ -3,8 +3,9 @@ import 'package:sqflite/sqflite.dart';
 /// The app's local SQLite database (brief: records are "saved locally").
 ///
 /// Tables
-///   inspections  one row per saved inspection record
-///   findings     findings per part (used by the Findings module)
+///   inspections   one row per saved inspection record
+///   findings      findings per part (used by the Findings module)
+///   app_metadata  key/value flags (e.g. idempotent seed markers)
 ///
 /// Opened lazily on first use and kept open for the app's lifetime.
 class AppDatabase {
@@ -13,10 +14,17 @@ class AppDatabase {
   final String fileName;
   Database? _db;
 
-  static const int _version = 1;
+  static const int _version = 2;
 
   static const String inspections = 'inspections';
   static const String findings = 'findings';
+  static const String appMetadata = 'app_metadata';
+
+  static const String _createMetadataSql = '''
+    CREATE TABLE IF NOT EXISTS $appMetadata (
+      key   TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    )''';
 
   Future<Database> get database async => _db ??= await _open();
 
@@ -59,6 +67,13 @@ class AppDatabase {
           )''');
         await db.execute(
             'CREATE INDEX idx_findings_part ON $findings(part_id, created_at DESC)');
+
+        await db.execute(_createMetadataSql);
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute(_createMetadataSql);
+        }
       },
     );
   }

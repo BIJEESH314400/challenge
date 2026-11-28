@@ -16,9 +16,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'helpers/fakes.dart';
 
 /// Records what the Bloc asked the 3D viewer to do (no WebView needed).
-class FakeViewerBridge implements ViewerBridge {
+class FakeViewerBridge extends ViewerBridge {
   final List<String> calls = [];
   List<String>? lastMembers;
+  Map<String, int>? lastBadges;
 
   @override
   Future<void> select(List<String> members, String label,
@@ -34,8 +35,10 @@ class FakeViewerBridge implements ViewerBridge {
   Future<void> resetView() async => calls.add('reset');
 
   @override
-  Future<void> setBadges(Map<String, int> countsByNode) async =>
-      calls.add('badges');
+  Future<void> setBadges(Map<String, int> countsByNode) async {
+    calls.add('badges');
+    lastBadges = Map<String, int>.from(countsByNode);
+  }
 }
 
 Future<void> _settle() => Future<void>.delayed(const Duration(milliseconds: 20));

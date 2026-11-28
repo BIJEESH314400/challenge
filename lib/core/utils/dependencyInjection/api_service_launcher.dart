@@ -1,5 +1,8 @@
+import 'package:challenge/core/services/session_service.dart';
 import 'package:get_it/get_it.dart';
 
+import '../../../Module/Findings/Repository/findings_local_data_source.dart';
+import '../../../Module/Findings/Repository/findings_repository.dart';
 import '../../../Module/Home/Repository/home_repository.dart';
 import '../../../Module/Login/Repository/login_repository.dart';
 import '../../../Module/PartRecord/Repository/inspection_local_data_source.dart';
@@ -13,7 +16,7 @@ import '../../database/app_database.dart';
 import '../../services/local_asset_server.dart';
 import '../../services/photo_service.dart';
 import '../../services/secure_storage_service.dart';
-import '../../services/session_service.dart';
+import '../../services/voice_service.dart';
 
 final GetIt getIt = GetIt.instance;
 
@@ -32,6 +35,7 @@ void APIServiceLauncher() {
   // Local SQLite database + evidence photos.
   getIt.registerLazySingleton<AppDatabase>(() => AppDatabase());
   getIt.registerLazySingleton<PhotoService>(() => PhotoService());
+  getIt.registerLazySingleton<VoiceService>(() => SpeechToTextVoiceService());
 
   /// 2. API service + response handler.
   /// To use a real backend, register an HTTP implementation of
@@ -56,6 +60,8 @@ void APIServiceLauncher() {
     () => HomeRepository(
       getIt<BaseAPIService>(),
       getIt<APIServiceHandlerImpl>(),
+      inspections: getIt<InspectionRepository>(),
+      findings: getIt<FindingsRepository>(),
     ),
   );
   getIt.registerLazySingleton<InspectionLocalDataSource>(
@@ -63,6 +69,12 @@ void APIServiceLauncher() {
   );
   getIt.registerLazySingleton<InspectionRepository>(
     () => InspectionRepository(getIt<InspectionLocalDataSource>()),
+  );
+  getIt.registerLazySingleton<FindingsLocalDataSource>(
+    () => SqfliteFindingsDataSource(getIt<AppDatabase>()),
+  );
+  getIt.registerLazySingleton<FindingsRepository>(
+    () => FindingsRepository(getIt<FindingsLocalDataSource>()),
   );
   getIt.registerLazySingleton<PartsRepository>(
     () => PartsRepository(

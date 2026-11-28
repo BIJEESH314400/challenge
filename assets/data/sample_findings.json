@@ -1,0 +1,59 @@
+{
+  "findings": [
+    {
+      "id": "FND-SEED-001",
+      "part_id": "crane-1",
+      "part_name": "Gantry Crane 1",
+      "description": "Hydraulic hose chafing observed near boom luffing cylinder bracket.",
+      "severity": "high",
+      "status": "open",
+      "photo_path": null,
+      "inspector_name": "Hendrik van der Berg",
+      "created_at": "2026-11-26T21:10:00Z"
+    },
+    {
+      "id": "FND-SEED-002",
+      "part_id": "Anchor_Winch001",
+      "part_name": "Anchor Winch 1",
+      "description": "Port windlass brake lining worn below minimum 6 mm service thickness.",
+      "severity": "critical",
+      "status": "open",
+      "photo_path": null,
+      "inspector_name": "Sana Rao",
+      "created_at": "2026-11-26T19:45:00Z"
+    },
+    {
+      "id": "FND-SEED-003",
+      "part_id": "Life_Boat_002",
+      "part_name": "Lifeboat 2",
+      "description": "Surface corrosion on starboard davit release hook safety pin.",
+      "severity": "medium",
+      "status": "open",
+      "photo_path": null,
+      "inspector_name": "Hendrik van der Berg",
+      "created_at": "2026-11-26T18:20:00Z"
+    },
+    {
+      "id": "FND-SEED-004",
+      "part_id": "EngineRoom_MainEngine",
+      "part_name": "Main Propulsion Engine",
+      "description": "Minor lube oil seepage at cylinder #3 indicator cock flange.",
+      "severity": "high",
+      "status": "open",
+      "photo_path": null,
+      "inspector_name": "Sana Rao",
+      "created_at": "2026-11-26T16:05:00Z"
+    },
+    {
+      "id": "FND-SEED-005",
+      "part_id": "Mashine02",
+      "part_name": "Propeller",
+      "description": "Light marine fouling on starboard blade tips cleared during hull check.",
+      "severity": "low",
+      "status": "resolved",
+      "photo_path": null,
+      "inspector_name": "Hendrik van der Berg",
+      "created_at": "2026-11-25T14:30:00Z"
+    }
+  ]
+}

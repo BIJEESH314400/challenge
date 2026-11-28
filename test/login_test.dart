@@ -85,6 +85,7 @@ void main() {
         email: 'Inspector@NordicFleet.io ', // case + spaces are ignored
         password: 'Inspect#2026',
       );
+      await Future<void>.delayed(Duration.zero);
       await sub.cancel();
 
       expect(states.first, isA<ApiLoading>());

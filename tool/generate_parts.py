@@ -35,6 +35,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 GLB = ROOT / "assets" / "models" / "container-ship.glb"
+ENGINE_GLB = ROOT / "assets" / "models" / "engine-room.glb"
 OUTPUT = ROOT / "assets" / "data" / "parts.json"
 
 # ------------------------------------------------------------------ checklists
@@ -129,6 +130,64 @@ CHECKLISTS = {
         "Stern tube seal free of oil leaks",
         "Shaft rotates freely, no abnormal vibration",
     ],
+    # ------------------------------------------------------------ engine room
+    "engine_room": [
+        "Space clean, lit and free of oil or water accumulation",
+        "Emergency escape route and lighting unobstructed",
+        "Fire detection and extinguishing equipment ready",
+        "Pipes, valves and lagging free of leaks",
+        "Bilge level normal and bilge pump operational",
+    ],
+    "main_engine": [
+        "Crankcase, turbocharger and exhaust free of leaks",
+        "Lubricating oil pressure and temperature normal",
+        "Cooling water and sea-water systems leak-free",
+        "Fuel injection and governor response normal",
+        "Safety trips and alarms tested",
+        "Foundation bolts and resilient mounts secure",
+    ],
+    "aux_engine": [
+        "Lubricating oil and coolant levels normal",
+        "No fuel, oil or water leaks",
+        "Exhaust and turbocharger condition acceptable",
+        "Start/stop and safety alarms tested",
+        "Foundation mounts secure",
+    ],
+    "pump": [
+        "Mechanical seal and gland free of leaks",
+        "Suction and discharge valves and gauges OK",
+        "Motor or engine coupling guard secure",
+        "Auto-start and pressure switch tested",
+        "Foundation bolts tight",
+    ],
+    "compressor": [
+        "Oil level and separator condition normal",
+        "Cooling and ventilation clear",
+        "Safety valve and pressure gauge in date",
+        "Unloader and auto-start working",
+        "No air leaks at couplings",
+    ],
+    "boiler": [
+        "Water level and gauge glass normal",
+        "Burner flame and fuel supply stable",
+        "Safety valve and pressure controls tested",
+        "Insulation and casing intact",
+        "Blow-down and feed-water systems OK",
+    ],
+    "switchboard": [
+        "Breakers and indicators labelled and functional",
+        "Busbars and connections free of overheating",
+        "Earth-fault and insulation monitoring OK",
+        "Panel doors, interlocks and covers secure",
+        "Emergency generator changeover tested",
+    ],
+    "shaft": [
+        "Shaft-line bearings free of overheating or vibration",
+        "Stern tube seal and lubricator OK",
+        "Coupling bolts and guards secure",
+        "No abnormal noise or run-out",
+        "Turning gear interlock working",
+    ],
     "default": [
         "Visual condition acceptable",
         "Securely fastened",
@@ -147,6 +206,7 @@ CATEGORY_ACCESS = "Access & Walkways"
 CATEGORY_SUPERSTRUCTURE = "Superstructure"
 CATEGORY_SAFETY = "Safety"
 CATEGORY_PROPULSION = "Propulsion"
+CATEGORY_ENGINE_ROOM = "Engine Room"
 
 COLOURS = ["Red", "Blue", "Gray", "Green", "Yellow"]
 
@@ -189,6 +249,9 @@ RULES += [
     rule("Life_Boat_", "Lifeboat {n}", CATEGORY_LSA, "Boat Deck", "lifeboat"),
     rule("Corridor_", "Cross-deck Walkway {n}", CATEGORY_ACCESS, "Main Deck", "walkway"),
     rule("Help", "Hull Fitting {n}", CATEGORY_FITTINGS, "Hull", "fitting"),
+    # Fallback for any engine-room node without an exact override below.
+    rule("EngineRoom_", "Engine Room Equipment {n}", CATEGORY_ENGINE_ROOM,
+         "Engine Room", "engine_room"),
 ]
 
 # Singletons (no useful prefix): exact names.
@@ -209,6 +272,73 @@ FIXED_OVERRIDES = {
     "Crane_Hook004": {"name": "Crane Hook Block 2", "category": CATEGORY_CARGO_HANDLING,
                       "assembly": "Gantry Crane", "checklist": "crane"},
 }
+
+# ---------------------------------------------------------------- engine room
+# The engine room is a separate GLB scene. Its 12 selectable machines are named
+# EngineRoom_<Part>; Room_* geometry (floor, walls, pipes) is not selectable.
+ENGINE_ROOM_PARTS = {
+    "EngineRoom_MainEngine": {
+        "name": "Main Engine", "assembly": "Engine Room · Propulsion",
+        "checklist": "main_engine",
+    },
+    "EngineRoom_AuxEngine1": {
+        "name": "Auxiliary Engine 1", "assembly": "Engine Room · Power Generation",
+        "checklist": "aux_engine",
+    },
+    "EngineRoom_AuxEngine2": {
+        "name": "Auxiliary Engine 2", "assembly": "Engine Room · Power Generation",
+        "checklist": "aux_engine",
+    },
+    "EngineRoom_AuxEngine3": {
+        "name": "Auxiliary Engine 3", "assembly": "Engine Room · Power Generation",
+        "checklist": "aux_engine",
+    },
+    "EngineRoom_ShaftLine": {
+        "name": "Shaft Line", "assembly": "Engine Room · Propulsion",
+        "checklist": "shaft",
+    },
+    "EngineRoom_MainSwitchboard": {
+        "name": "Main Switchboard", "assembly": "Engine Room · Electrical",
+        "checklist": "switchboard",
+    },
+    "EngineRoom_BallastPump": {
+        "name": "Ballast Pump", "assembly": "Engine Room · Pump Room",
+        "checklist": "pump",
+    },
+    "EngineRoom_FirePump": {
+        "name": "Fire Pump", "assembly": "Engine Room · Pump Room",
+        "checklist": "pump",
+    },
+    "EngineRoom_CoolingPump": {
+        "name": "Cooling Water Pump", "assembly": "Engine Room · Pump Room",
+        "checklist": "pump",
+    },
+    "EngineRoom_AirCompressor1": {
+        "name": "Air Compressor 1", "assembly": "Engine Room · Compressed Air",
+        "checklist": "compressor",
+    },
+    "EngineRoom_AirCompressor2": {
+        "name": "Air Compressor 2", "assembly": "Engine Room · Compressed Air",
+        "checklist": "compressor",
+    },
+    "EngineRoom_Boiler": {
+        "name": "Auxiliary Boiler", "assembly": "Engine Room · Steam",
+        "checklist": "boiler",
+    },
+}
+
+
+def engine_room_overrides():
+    """Exact overrides for the 12 selectable engine-room machines."""
+    return {
+        node: {
+            "name": info["name"],
+            "category": CATEGORY_ENGINE_ROOM,
+            "assembly": info["assembly"],
+            "checklist": info["checklist"],
+        }
+        for node, info in ENGINE_ROOM_PARTS.items()
+    }
 
 
 # ------------------------------------------------------------------ read GLB
@@ -387,6 +517,7 @@ def resolve(name):
 
 def main():
     boxes = load_nodes(GLB)
+    engine_boxes = load_nodes(ENGINE_GLB) if ENGINE_GLB.exists() else {}
 
     groups = []
     containers, unmatched = container_groups(boxes)
@@ -401,31 +532,43 @@ def main():
         if n in FIXED_OVERRIDES:
             overrides[n] = {**v, **FIXED_OVERRIDES[n]}
 
+    # Engine room: separate scene, each EngineRoom_* node is one part.
+    overrides.update(engine_room_overrides())
+    engine_standalone = sorted(
+        n for n in engine_boxes if n.startswith("EngineRoom_")
+    )
+
     # ---- validation
     grouped = {m for g in groups for m in g["members"]}
     dupes = [m for m in grouped if sum(m in g["members"] for g in groups) > 1]
     no_rule = [n for n in boxes if resolve(n) is None and n not in overrides]
+    missing_engine = [n for n in engine_standalone if n not in overrides]
     assert not dupes, f"nodes in two groups: {dupes}"
     assert not no_rule, f"nodes without rule or override: {no_rule}"
+    assert not missing_engine, f"engine-room parts without override: {missing_engine}"
     assert all(len(v) >= 3 for v in CHECKLISTS.values()), "checklist < 3 items"
     assert all(len(g["members"]) >= 1 for g in groups)
 
+    standalone = sorted(n for n in boxes if n not in grouped) + engine_standalone
     parts = {
         "version": 1,
         "source": GLB.name,
+        "engineRoomSource": ENGINE_GLB.name if engine_boxes else None,
         "checklists": CHECKLISTS,
         "rules": RULES,
         "overrides": dict(sorted(overrides.items())),
         "groups": groups,
         # Nodes that are not in any group: each is its own selectable part.
-        "standaloneNodes": sorted(n for n in boxes if n not in grouped),
+        "standaloneNodes": standalone,
     }
     OUTPUT.write_text(json.dumps(parts, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    selectable = len(groups) + len([n for n in boxes if n not in grouped])
+    selectable = len(groups) + len(standalone)
     print(f"Wrote {OUTPUT}")
-    print(f"  nodes: {len(boxes)}  rules: {len(RULES)}  overrides: {len(overrides)}  "
+    print(f"  ship nodes: {len(boxes)}  rules: {len(RULES)}  overrides: {len(overrides)}  "
           f"groups: {len(groups)}  ({len(containers)} containers)")
+    print(f"  engine-room nodes: {len(engine_boxes)}  "
+          f"selectable machines: {len(engine_standalone)}")
     print(f"  grouped nodes: {len(grouped)}  selectable items in part list: {selectable}")
     print(f"  doors/locks placed by nearest container (no exact box match): {unmatched}")
 

@@ -88,8 +88,8 @@ void main() {
   });
 
   group('catalog content', () {
-    test('173 selectable parts, each with >= 3 checklist items', () {
-      expect(catalog.allParts.length, 173);
+    test('185 selectable parts, each with >= 3 checklist items', () {
+      expect(catalog.allParts.length, 185);
       for (final p in catalog.allParts) {
         expect(p.checklist.length, greaterThanOrEqualTo(3), reason: p.name);
         expect(p.category, isNot('Other'), reason: p.rawName);

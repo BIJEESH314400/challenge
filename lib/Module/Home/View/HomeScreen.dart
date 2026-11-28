@@ -38,37 +38,41 @@ class _HomeView extends StatelessWidget {
   Widget build(BuildContext context) {
     final HomeCubit cubit = context.read<HomeCubit>();
 
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              child: HomeHeader(user: cubit.user),
-            ),
-            Divider(height: 1, color: Theme.of(context).colorScheme.outline),
-            Expanded(
-              child: BlocBuilder<HomeCubit, APIState>(
-                builder: (context, state) {
-                  return switch (state) {
-                    ApiSuccess<DashboardModel>(:final data) => RefreshIndicator(
-                        onRefresh: cubit.refresh,
-                        child: _DashboardContent(
-                          dashboard: data,
-                          onOpenInspector: () => _openInspector(context),
-                        ),
-                      ),
-                    ApiFailure(:final error) => ErrorStateView(
-                        message: error,
-                        onRetry: cubit.loadDashboard,
-                      ),
-                    _ => const _HomeLoading(),
-                  };
-                },
+    return BlocListener<MainShellCubit, MainTab>(
+      listenWhen: (p, c) => p != c && c == MainTab.home,
+      listener: (context, _) => cubit.refresh(),
+      child: Scaffold(
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                child: HomeHeader(user: cubit.user),
               ),
-            ),
-          ],
+              Divider(height: 1, color: Theme.of(context).colorScheme.outline),
+              Expanded(
+                child: BlocBuilder<HomeCubit, APIState>(
+                  builder: (context, state) {
+                    return switch (state) {
+                      ApiSuccess<DashboardModel>(:final data) => RefreshIndicator(
+                          onRefresh: cubit.refresh,
+                          child: _DashboardContent(
+                            dashboard: data,
+                            onOpenInspector: () => _openInspector(context),
+                          ),
+                        ),
+                      ApiFailure(:final error) => ErrorStateView(
+                          message: error,
+                          onRetry: cubit.loadDashboard,
+                        ),
+                      _ => const _HomeLoading(),
+                    };
+                  },
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

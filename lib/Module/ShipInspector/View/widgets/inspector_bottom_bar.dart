@@ -12,15 +12,51 @@ class InspectorBottomBar extends StatelessWidget {
     required this.selected,
     required this.onClearSelection,
     required this.onMic,
+    this.title,
+    this.emptyHint,
     this.onOpenDetails,
+    this.openFindingsCount = 0,
+    this.totalOpenFindings = 0,
   });
 
   final PartInfo? selected;
   final VoidCallback onClearSelection;
   final VoidCallback onMic;
 
+  /// Vessel / scene title shown at the top of the card.
+  final String? title;
+
+  /// Subtitle when no part is selected.
+  final String? emptyHint;
+
   /// Tap on the card when a part is selected: reopen its info sheet.
   final VoidCallback? onOpenDetails;
+
+  /// Open findings on [selected].
+  final int openFindingsCount;
+
+  /// Open findings across all parts when no part is selected.
+  final int totalOpenFindings;
+
+  String get _title => title ?? Config.vesselName;
+
+  String get _emptyHint => emptyHint ?? 'Tap a part to inspect it';
+
+  String get _subtitle {
+    final PartInfo? part = selected;
+    if (part != null) {
+      if (openFindingsCount > 0) {
+        final String noun = openFindingsCount == 1 ? 'Finding' : 'Findings';
+        return '$openFindingsCount Open $noun • ${part.name} selected';
+      }
+      return '${part.name} selected';
+    }
+    if (totalOpenFindings > 0) {
+      final String noun = totalOpenFindings == 1 ? 'Finding' : 'Findings';
+      return '$totalOpenFindings Open $noun • Tap a part to inspect';
+    }
+    return _emptyHint;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -57,8 +93,8 @@ class InspectorBottomBar extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text(
-                          Config.vesselName,
+                        Text(
+                          _title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -69,11 +105,7 @@ class InspectorBottomBar extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          // Design: "4 Open Findings • Crane Selected".
-                          // Findings count is added with the Findings module.
-                          part != null
-                              ? '${part.name} selected'
-                              : 'Tap a part to inspect it',
+                          _subtitle,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(

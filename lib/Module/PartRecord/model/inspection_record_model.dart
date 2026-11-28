@@ -72,14 +72,27 @@ class InspectionRecord extends Equatable {
         status: InspectionStatus.fromApi(m['status'] as String?),
         note: m['note'] as String? ?? '',
         photoPath: m['photo_path'] as String?,
-        checklist: (jsonDecode(m['checklist_json'] as String? ?? '{}')
-                as Map<String, dynamic>)
-            .map((k, v) => MapEntry(k, v == true)),
+        checklist: _decodeChecklist(m['checklist_json']),
         inspectorId: m['inspector_id'] as String? ?? '',
         inspectorName: m['inspector_name'] as String? ?? '',
         createdAt:
             DateTime.fromMillisecondsSinceEpoch(m['created_at'] as int),
       );
+
+  static Map<String, bool> _decodeChecklist(Object? raw) {
+    if (raw is! String || raw.trim().isEmpty) return const {};
+    try {
+      final Object? decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        return decoded.map(
+          (Object? k, Object? v) => MapEntry(k.toString(), v == true),
+        );
+      }
+    } on FormatException {
+      return const {};
+    }
+    return const {};
+  }
 
   @override
   List<Object?> get props => [
