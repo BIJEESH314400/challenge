@@ -389,6 +389,7 @@ class _InspectorView extends StatelessWidget {
         child: BlocBuilder<InspectorBloc, InspectorState>(
           builder: (context, state) {
             final InspectorBloc bloc = context.read<InspectorBloc>();
+            final bool compactBar = state.isEngineRoom || state.switchingScene;
             return Scaffold(
               backgroundColor: AppColors.darkBackground,
               body: Stack(
@@ -433,20 +434,28 @@ class _InspectorView extends StatelessWidget {
                             ),
                             if (state.switchingScene) ...[
                               const SizedBox(width: 8),
-                              _SceneChip(
-                                label: state.isEngineRoom
-                                    ? 'Returning to ship…'
-                                    : 'Opening engine room…',
+                              Flexible(
+                                child: _SceneChip(
+                                  label: state.isEngineRoom
+                                      ? 'Returning to ship…'
+                                      : 'Opening engine room…',
+                                ),
                               ),
                             ] else if (state.isEngineRoom) ...[
                               const SizedBox(width: 8),
-                              const _SceneChip(label: 'Engine Room'),
+                              const Flexible(
+                                child: _SceneChip(label: 'Engine Room'),
+                              ),
                             ],
                             const Spacer(),
                             InspectorOverlayButton(
                               key: const Key('reset_view_button'),
                               icon: Icons.refresh_rounded,
-                              label: 'Reset view',
+                              // With a scene chip shown the row is too
+                              // narrow for text labels on phones: icons only
+                              // (tooltip + screen-reader label kept).
+                              label: compactBar ? null : 'Reset view',
+                              tooltip: 'Reset view',
                               onPressed: state.isReady && !state.switchingScene
                                   ? () => bloc.add(const ResetViewRequested())
                                   : null,
@@ -454,7 +463,8 @@ class _InspectorView extends StatelessWidget {
                             InspectorOverlayButton(
                               key: const Key('part_list_button'),
                               icon: Icons.format_list_bulleted_rounded,
-                              label: 'Part list',
+                              label: compactBar ? null : 'Part list',
+                              tooltip: 'Part list',
                               onPressed: state.isReady &&
                                       !state.switchingScene &&
                                       state.catalog != null
@@ -555,6 +565,9 @@ class _SceneChip extends StatelessWidget {
       ),
       child: Text(
         label,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
         style: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,

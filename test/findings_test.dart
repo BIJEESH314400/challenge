@@ -630,8 +630,15 @@ void main() {
             ),
           ),
         );
-        await Future<void>.delayed(const Duration(milliseconds: 50));
       });
+      // Wait for the real SQLite query (slower when the whole suite runs in
+      // parallel) instead of a fixed delay; until then the loading spinner
+      // animates forever and pumpAndSettle would time out.
+      for (int i = 0; i < 100 && find.byType(EmptyStateView).evaluate().isEmpty; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.pump();
+      }
       await tester.pumpAndSettle();
 
       expect(find.byType(EmptyStateView), findsOneWidget);
