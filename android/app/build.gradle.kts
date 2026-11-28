@@ -1,5 +1,8 @@
 plugins {
     id("com.android.application")
+    // Needed while gradle.properties has android.builtInKotlin=false:
+    // compiles MainActivity.kt and provides the kotlin { } block below.
+    id("org.jetbrains.kotlin.android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
