@@ -184,7 +184,7 @@ function loadScene(name, reportProgress) {
           const nodeName = obj.name || (obj.parent && obj.parent.name) || '';
           obj.userData.partName = nodeName;
           if (nodeName && !meshes.has(nodeName)) meshes.set(nodeName, obj);
-          // "Digital twin" look from the design: every part rendered in blue.
+          // Keep the GLB's own colours and textures.
           obj.material = Array.isArray(obj.material)
             ? obj.material.map(twinOf)
             : twinOf(obj.material);
@@ -419,65 +419,36 @@ async function exitEngineRoom() {
 }
 
 // ------------------------------------------------------------------ materials
-// Three looks per part, all opaque (cheap on mobile GPUs):
-//   twin  normal "digital twin" blue (texture detail kept as blue shading)
-//   hi    selected: bright cyan glow
-//   dim   other parts while something is selected: darker blue
+// Parts keep the GLB's own materials (its real colours and textures).
+// Three looks per part:
+//   original  the model's material, untouched
+//   hi        selected: same colours plus a cyan glow
+//   dim       other parts while something is selected: same colours, darker
 // Many meshes share one material (all 68 red doors use one), so materials are
 // never edited in place: variants are created once per material and cached,
 // and selecting just swaps mesh.material.
-const twins = new Map();    // supplied material -> twin
-const variants = new Map(); // twin -> { hi, dim }
+const variants = new Map(); // original material -> { hi, dim }
 
-/**
- * Monochrome shader tweak: the texture's colour is replaced by its
- * brightness, then tinted with the material colour. So a yellow container
- * and a red one both become blue, but keep their panel/door detail.
- */
-function monochrome(mat, base, gain) {
-  mat.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <map_fragment>',
-      `#ifdef USE_MAP
-         vec4 texel = texture2D( map, vMapUv );
-         float lum = dot( texel.rgb, vec3( 0.299, 0.587, 0.114 ) );
-         diffuseColor.rgb *= ${base.toFixed(2)} + ${gain.toFixed(2)} * lum;
-       #endif`,
-    );
-  };
-  // Same shader for every material using this look -> compiled once.
-  mat.customProgramCacheKey = () => `mono-${base}-${gain}`;
-  return mat;
-}
-
+/** The model's own material (kept as-is so colours match the GLB). */
 function twinOf(material) {
-  let t = twins.get(material);
-  if (!t) {
-    t = material.clone();
-    t.color = new THREE.Color(0x4a8cc4);      // navy-blue tint (design)
-    monochrome(t, 0.28, 1.0);
-    if (t.emissive) { t.emissive = new THREE.Color(0x0c2c48); t.emissiveIntensity = 1; }
-    t.metalness = 0.15;
-    t.roughness = 0.6;
-    t.transparent = false;
-    t.opacity = 1;
-    twins.set(material, t);
-  }
-  return t;
+  return material;
 }
 
-function variantsFor(twin) {
-  let v = variants.get(twin);
+function variantsFor(original) {
+  let v = variants.get(original);
   if (!v) {
-    const hi = monochrome(twin.clone(), 0.6, 0.8);  // clone() drops the shader hook
-    hi.color = new THREE.Color(0xa5e8ff);
-    if (hi.emissive) { hi.emissive = new THREE.Color(0x38bdf8); hi.emissiveIntensity = 1.1; }
-    const dim = monochrome(twin.clone(), 0.35, 1.1);
-    dim.color = new THREE.Color(0x24445e);
-    if (dim.emissive) { dim.emissive = new THREE.Color(0x06121c); dim.emissiveIntensity = 1; }
+    const hi = original.clone();
+    if (hi.emissive) {
+      hi.emissive = new THREE.Color(0x38bdf8);   // cyan glow over the real colours
+      hi.emissiveIntensity = 0.55;
+      hi.emissiveMap = null;
+    }
+    const dim = original.clone();
+    if (dim.color) dim.color = dim.color.clone().multiplyScalar(0.3);
+    if (dim.emissive) { dim.emissive = new THREE.Color(0x000000); dim.emissiveMap = null; }
     if (LOW) dim.map = null; // one less texture lookup on basic GPUs
     v = { hi, dim };
-    variants.set(twin, v);
+    variants.set(original, v);
   }
   return v;
 }
