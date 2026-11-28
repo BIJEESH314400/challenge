@@ -23,6 +23,11 @@ sealed class ViewerMessage {
         'partTapped' => ViewerPartTapped(m['node']?.toString() ?? ''),
         'emptyTapped' => const ViewerEmptyTapped(),
         'engineRoomTapped' => const ViewerEngineRoomTapped(),
+        'sceneChanged' => ViewerSceneChanged(
+            engineRoom: m['scene'] == 'engineRoom',
+          ),
+        'sceneError' =>
+          ViewerSceneError(m['message']?.toString() ?? 'Scene change failed'),
         'fps' => ViewerFps(numberOf('value').toInt()),
         'error' => ViewerError(m['message']?.toString() ?? 'Unknown 3D error'),
         _ => ViewerUnknown(raw),
@@ -61,6 +66,19 @@ class ViewerEmptyTapped extends ViewerMessage {
 
 class ViewerEngineRoomTapped extends ViewerMessage {
   const ViewerEngineRoomTapped();
+}
+
+/// The ship <-> engine-room 3D transition finished; [engineRoom] says which
+/// scene is now on screen.
+class ViewerSceneChanged extends ViewerMessage {
+  const ViewerSceneChanged({required this.engineRoom});
+  final bool engineRoom;
+}
+
+/// The other scene couldn't be opened; the viewer stayed where it was.
+class ViewerSceneError extends ViewerMessage {
+  const ViewerSceneError(this.message);
+  final String message;
 }
 
 class ViewerFps extends ViewerMessage {

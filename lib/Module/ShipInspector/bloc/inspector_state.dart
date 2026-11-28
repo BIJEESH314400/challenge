@@ -33,6 +33,16 @@ class InspectorState extends Equatable {
   /// Open finding counts keyed by catalog part ID (e.g. "crane-1" -> 2).
   final Map<String, int> openFindingsByPart;
 
+  /// The 3D ship <-> engine-room transition is running.
+  final bool switchingScene;
+
+  /// Part to select once the scene switch finishes (e.g. "show main engine"
+  /// said while looking at the ship).
+  final PartInfo? pendingSelection;
+
+  /// Why the last scene switch failed (shown once as a snackbar).
+  final String? sceneError;
+
   const InspectorState({
     this.status = InspectorStatus.loading,
     this.progress = 0,
@@ -44,6 +54,9 @@ class InspectorState extends Equatable {
     this.scene = InspectorScene.ship,
     this.engineRoomRequests = 0,
     this.openFindingsByPart = const {},
+    this.switchingScene = false,
+    this.pendingSelection,
+    this.sceneError,
   });
 
   bool get isReady => status == InspectorStatus.ready;
@@ -68,6 +81,11 @@ class InspectorState extends Equatable {
     InspectorScene? scene,
     int? engineRoomRequests,
     Map<String, int>? openFindingsByPart,
+    bool? switchingScene,
+    PartInfo? pendingSelection,
+    bool clearPending = false,
+    String? sceneError,
+    bool clearSceneError = false,
   }) {
     return InspectorState(
       status: status ?? this.status,
@@ -81,6 +99,10 @@ class InspectorState extends Equatable {
       scene: scene ?? this.scene,
       engineRoomRequests: engineRoomRequests ?? this.engineRoomRequests,
       openFindingsByPart: openFindingsByPart ?? this.openFindingsByPart,
+      switchingScene: switchingScene ?? this.switchingScene,
+      pendingSelection:
+          clearPending ? null : (pendingSelection ?? this.pendingSelection),
+      sceneError: clearSceneError ? null : (sceneError ?? this.sceneError),
     );
   }
 
@@ -96,5 +118,8 @@ class InspectorState extends Equatable {
         scene,
         engineRoomRequests,
         openFindingsByPart,
+        switchingScene,
+        pendingSelection,
+        sceneError,
       ];
 }

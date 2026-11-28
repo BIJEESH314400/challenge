@@ -415,72 +415,84 @@
       "checklist": "crane"
     },
     "EngineRoom_AirCompressor1": {
+      "label": "Air comp. 1",
       "name": "Air Compressor 1",
       "category": "Engine Room",
       "assembly": "Engine Room · Compressed Air",
       "checklist": "compressor"
     },
     "EngineRoom_AirCompressor2": {
+      "label": "Air comp. 2",
       "name": "Air Compressor 2",
       "category": "Engine Room",
       "assembly": "Engine Room · Compressed Air",
       "checklist": "compressor"
     },
     "EngineRoom_AuxEngine1": {
+      "label": "Aux. engine 1",
       "name": "Auxiliary Engine 1",
       "category": "Engine Room",
       "assembly": "Engine Room · Power Generation",
       "checklist": "aux_engine"
     },
     "EngineRoom_AuxEngine2": {
+      "label": "Aux. engine 2",
       "name": "Auxiliary Engine 2",
       "category": "Engine Room",
       "assembly": "Engine Room · Power Generation",
       "checklist": "aux_engine"
     },
     "EngineRoom_AuxEngine3": {
+      "label": "Aux. engine 3",
       "name": "Auxiliary Engine 3",
       "category": "Engine Room",
       "assembly": "Engine Room · Power Generation",
       "checklist": "aux_engine"
     },
     "EngineRoom_BallastPump": {
+      "label": "Ballast pump",
       "name": "Ballast Pump",
       "category": "Engine Room",
       "assembly": "Engine Room · Pump Room",
       "checklist": "pump"
     },
     "EngineRoom_Boiler": {
+      "label": "Boiler",
       "name": "Auxiliary Boiler",
       "category": "Engine Room",
       "assembly": "Engine Room · Steam",
       "checklist": "boiler"
     },
     "EngineRoom_CoolingPump": {
+      "label": "Cooling pump",
       "name": "Cooling Water Pump",
       "category": "Engine Room",
       "assembly": "Engine Room · Pump Room",
       "checklist": "pump"
     },
     "EngineRoom_FirePump": {
+      "label": "Fire pump",
       "name": "Fire Pump",
       "category": "Engine Room",
       "assembly": "Engine Room · Pump Room",
       "checklist": "pump"
     },
     "EngineRoom_MainEngine": {
+      "label": "Main engine",
       "name": "Main Engine",
       "category": "Engine Room",
       "assembly": "Engine Room · Propulsion",
       "checklist": "main_engine"
     },
     "EngineRoom_MainSwitchboard": {
+      "label": "Main switchboard",
       "name": "Main Switchboard",
       "category": "Engine Room",
       "assembly": "Engine Room · Electrical",
       "checklist": "switchboard"
     },
     "EngineRoom_ShaftLine": {
+      "label": "Shaft line",
       "name": "Shaft Line",
       "category": "Engine Room",
       "assembly": "Engine Room · Propulsion",

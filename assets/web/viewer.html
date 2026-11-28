@@ -17,32 +17,50 @@
     #label { position: fixed; left: 0; top: 0; display: none; align-items: center; gap: 7px;
              padding: 7px 13px; border-radius: 16px; white-space: nowrap; pointer-events: none;
              background: rgba(11, 22, 32, 0.85); border: 1.5px solid #38bdf8; color: #fff;
-             font-size: 12px; font-weight: 600; box-shadow: 0 0 12px rgba(56, 189, 248, 0.45); }
+             font-size: 12px; font-weight: 600; box-shadow: 0 0 12px rgba(56, 189, 248, 0.45); z-index: 3; }
 
     /* "Engine Room" hotspot on the hull */
     #hotspot { position: fixed; left: 0; top: 0; display: none; align-items: center; gap: 8px;
-               min-height: 44px; padding: 0 16px; border-radius: 22px; cursor: pointer;
+               min-height: 48px; padding: 0 16px; border-radius: 24px; cursor: pointer;
                background: rgba(11, 22, 32, 0.85); border: 1.5px solid #38bdf8; color: #fff;
-               font-size: 12.5px; font-weight: 600; white-space: nowrap;
-               box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.6); animation: pulse 2s infinite; }
+               font-size: 12.5px; font-weight: 600; white-space: nowrap; box-sizing: border-box;
+               box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.6); animation: pulse 2s infinite; z-index: 2; }
     #label svg, #hotspot svg { flex: none; }
     @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(56,189,248,.6); }
                        70% { box-shadow: 0 0 0 12px rgba(56,189,248,0); }
                        100% { box-shadow: 0 0 0 0 rgba(56,189,248,0); } }
 
+    /* Engine-room machine name tags. The button is a 48px-tall transparent
+       touch target; the visible pill sits at its bottom, over the machine. */
+    #tags { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+    .tag { position: fixed; left: 0; top: 0; pointer-events: auto; cursor: pointer;
+           min-height: 48px; padding: 0; margin: 0; border: 0; background: none;
+           display: flex; align-items: flex-end; font: inherit; }
+    .tag span { padding: 4px 10px; border-radius: 12px; white-space: nowrap;
+                background: rgba(11, 22, 32, 0.78); border: 1px solid rgba(56, 189, 248, 0.7);
+                color: #e0f2fe; font-size: 11px; font-weight: 600; }
+    .tag:active span { background: rgba(56, 189, 248, 0.35); }
+    .tag.hidden { display: none; }
+
     /* Red open-findings counters */
-    #badges { position: fixed; inset: 0; pointer-events: none; }
+    #badges { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
     .badge { position: fixed; left: 0; top: 0; min-width: 20px; height: 20px; padding: 0 5px;
              box-sizing: border-box; border-radius: 10px; background: #dc2626; color: #fff;
              font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center;
              border: 1.5px solid #fff; }
+
+    /* Scene transition fade (ship <-> engine room) */
+    #fade { position: fixed; inset: 0; background: #0b1620; opacity: 0; pointer-events: none;
+            transition-property: opacity; transition-timing-function: ease-in-out; z-index: 4; }
   </style>
 </head>
 <body>
   <div id="scene"></div>
+  <div id="tags"></div>
   <div id="badges"></div>
   <div id="label"></div>
   <div id="hotspot">Engine Room</div>
+  <div id="fade"></div>
   <script src="viewer.js"></script>
 </body>
 </html>

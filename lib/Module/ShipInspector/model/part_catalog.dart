@@ -15,6 +15,10 @@ class PartInfo extends Equatable {
   /// The raw node name the user actually tapped (or the group's main node).
   final String rawName;
 
+  /// Short name for the floating 3D tag ("Aux. engine 1"); falls back to
+  /// [name] when parts.json has no "label".
+  final String? shortLabel;
+
   const PartInfo({
     required this.id,
     required this.name,
@@ -23,7 +27,10 @@ class PartInfo extends Equatable {
     required this.checklist,
     required this.members,
     required this.rawName,
+    this.shortLabel,
   });
+
+  String get tagLabel => shortLabel ?? name;
 
   bool get isGroup => members.length > 1;
 
@@ -32,7 +39,7 @@ class PartInfo extends Equatable {
 
   @override
   List<Object?> get props =>
-      [id, name, category, assembly, checklist, members, rawName];
+      [id, name, category, assembly, checklist, members, rawName, shortLabel];
 }
 
 /// One prefix rule from parts.json, e.g.
@@ -206,6 +213,7 @@ class PartCatalog {
       checklist: _checklist(o['checklist'] as String? ?? rule?.checklistKey),
       members: [node],
       rawName: node,
+      shortLabel: o['label'] as String?,
     );
   }
 

@@ -3,17 +3,27 @@
  *
  * Built with esbuild into assets/web/viewer.js (one file, no network needed).
  *
+ * Two scenes live in the same page: the ship and the engine room (a separate
+ * GLB). Switching between them is a 3D transition (camera flies into the
+ * hull hotspot, short fade, camera flies into the engine room), not a page
+ * reload, and "Back to ship" restores the exact ship camera.
+ *
  * Flutter -> JS:  window.viewer.select(members, label, category)
  *                 window.viewer.clearSelection()
  *                 window.viewer.resetView()
  *                 window.viewer.setBadges([{node, count}])
+ *                 window.viewer.setLabels([{members, label, category}])
+ *                 window.viewer.enterEngineRoom(url?)
+ *                 window.viewer.exitEngineRoom()
  * JS -> Flutter:  FlutterBridge.postMessage(JSON) with type:
- *                 progress {value, phase} | loaded {nodes, triangles}
+ *                 progress {value, phase} | loaded {nodes, triangles, scene}
  *                 partTapped {node} | emptyTapped | engineRoomTapped
+ *                 sceneChanged {scene: "ship"|"engineRoom"}
  *                 fps {value} | error {message}
  *
- * The model URLs come from the page query:
+ * Page query:
  *   viewer.html?model=/models/full.glb&modelLow=/models/mobile.glb
+ *              &engineRoom=/models/engine-room.glb&scene=ship|engineRoom
  * Low-end phones (<= 3 GB RAM) load modelLow, everything else model.
  */
 import * as THREE from 'three';
@@ -39,10 +49,18 @@ const QUALITY = params.get('quality') ||
   ((navigator.deviceMemory || 4) <= 3 ? 'low' : 'high');
 const LOW = QUALITY === 'low';
 
-// Two versions of the model: full quality (?model=) for normal and
+// Two versions of the ship: full quality (?model=) for normal and
 // high-end phones, mobile-optimised (?modelLow=) for low-end phones.
-const MODEL_URL = (LOW && params.get('modelLow')) ||
+const SHIP_URL = (LOW && params.get('modelLow')) ||
   params.get('model') || '/models/container-ship.glb';
+let engineRoomUrl = params.get('engineRoom') || '/models/engine-room.glb';
+// Older callers opened the engine room as ?model=engine-room.glb&hotspot=0.
+const START_SCENE = params.get('scene') === 'engineRoom' ||
+  (!SHOW_HOTSPOT && /engine-room/.test(params.get('model') || ''))
+  ? 'engineRoom' : 'ship';
+if (START_SCENE === 'engineRoom' && /engine-room/.test(params.get('model') || '')) {
+  engineRoomUrl = params.get('model');
+}
 
 const container = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({
@@ -124,72 +142,129 @@ renderer.domElement.addEventListener('webglcontextlost', (e) => {
   send('error', { message: 'The 3D view was interrupted by the system. Please reopen it.' });
 });
 
-// ------------------------------------------------------------------ model
-const meshesByName = new Map(); // node name -> Mesh
-let modelRoot = null;
-let homeView = null; // { position, target } for Reset view
+// ------------------------------------------------------------------ scenes
+/**
+ * A loaded GLB scene:
+ * { name, root, meshes: Map<nodeName, Mesh>, box, radius, home: {position, target},
+ *   saved: {position, target} | null, triangles }
+ */
+const scenes = {};
+const loading = {};   // name -> Promise<scene record>
+let active = null;    // the scene record on screen
+let switching = false;
 
 const loader = new GLTFLoader();
-loader.setMeshoptDecoder(MeshoptDecoder); // model uses EXT_meshopt_compression
+loader.setMeshoptDecoder(MeshoptDecoder); // ship uses EXT_meshopt_compression
 
-loader.load(
-  MODEL_URL,
-  (gltf) => {
-    send('progress', { value: 1, phase: 'preparing' });
-    modelRoot = gltf.scene;
-    scene.add(modelRoot);
+// Starting camera direction per scene: 3/4 view from above.
+// Ship: bow at the lower left, superstructure at the upper right (design).
+const HOME_DIR = {
+  ship: new THREE.Vector3(1.0, 0.62, -0.62),
+  engineRoom: new THREE.Vector3(0.55, 0.75, 1.0),
+};
 
-    let triangles = 0;
-    modelRoot.traverse((obj) => {
-      if (!obj.isMesh) return;
-      // A node with one primitive becomes a Mesh with the node's name;
-      // with several primitives, a Group (named) holds unnamed meshes.
-      const name = obj.name || (obj.parent && obj.parent.name) || '';
-      obj.userData.partName = name;
-      if (name) meshesByName.set(name, obj);
-      // "Digital twin" look from the design: every part rendered in blue.
-      obj.material = Array.isArray(obj.material)
-        ? obj.material.map(twinOf)
-        : twinOf(obj.material);
-      obj.userData.originalMaterial = obj.material;
-      const geo = obj.geometry;
-      triangles += geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3;
-    });
+function loadScene(name, reportProgress) {
+  if (loading[name]) return loading[name];
+  const url = name === 'ship' ? SHIP_URL : engineRoomUrl;
+  loading[name] = new Promise((resolve, reject) => {
+    loader.load(
+      url,
+      (gltf) => {
+        if (reportProgress) send('progress', { value: 1, phase: 'preparing' });
+        const root = gltf.scene;
+        root.visible = false;
+        scene.add(root);
 
-    frameWholeModel();
-    placeHotspot();
-    requestRender();
-    send('loaded', { nodes: meshesByName.size, triangles: Math.round(triangles), quality: QUALITY });
-  },
-  (xhr) => {
-    if (xhr.lengthComputable) {
-      send('progress', { value: xhr.loaded / xhr.total, phase: 'downloading' });
-    }
-  },
-  (err) => send('error', { message: 'Could not load the 3D model: ' + (err && err.message ? err.message : err) }),
-);
+        const meshes = new Map();
+        let triangles = 0;
+        root.traverse((obj) => {
+          if (!obj.isMesh) return;
+          // A node with one primitive becomes a Mesh with the node's name;
+          // with several primitives, a Group (named) holds unnamed meshes.
+          const nodeName = obj.name || (obj.parent && obj.parent.name) || '';
+          obj.userData.partName = nodeName;
+          if (nodeName && !meshes.has(nodeName)) meshes.set(nodeName, obj);
+          // "Digital twin" look from the design: every part rendered in blue.
+          obj.material = Array.isArray(obj.material)
+            ? obj.material.map(twinOf)
+            : twinOf(obj.material);
+          obj.userData.originalMaterial = obj.material;
+          const geo = obj.geometry;
+          triangles += geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3;
+        });
 
-function frameWholeModel() {
-  const box = new THREE.Box3().setFromObject(modelRoot);
-  const size = box.getSize(new THREE.Vector3());
-  const center = box.getCenter(new THREE.Vector3());
-  const radius = size.length() / 2;
-
-  camera.near = radius / 1000;
-  camera.far = radius * 20;
-  camera.updateProjectionMatrix();
-  controls.minDistance = radius * 0.03;
-  controls.maxDistance = radius * 4;
-
-  // 3/4 view from the bow, slightly above: the bow at the lower left and
-  // the superstructure at the upper right, filling the screen (as in the
-  // design). Distance: closest one where all 8 box corners fit.
-  const dir = new THREE.Vector3(1.0, 0.62, -0.62).normalize();
-  homeView = { position: fitBox(box, dir, 1.3), target: center.clone() };
-  camera.position.copy(homeView.position);
-  controls.target.copy(homeView.target);
-  controls.update();
+        const box = new THREE.Box3().setFromObject(root);
+        const rec = {
+          name, root, meshes, box,
+          radius: box.getSize(new THREE.Vector3()).length() / 2,
+          home: null, saved: null,
+          triangles: Math.round(triangles),
+        };
+        rec.home = homeViewFor(rec);
+        scenes[name] = rec;
+        resolve(rec);
+      },
+      (xhr) => {
+        if (reportProgress && xhr.lengthComputable) {
+          send('progress', { value: xhr.loaded / xhr.total, phase: 'downloading' });
+        }
+      },
+      (err) => {
+        delete loading[name];
+        reject(err);
+      },
+    );
+  });
+  return loading[name];
 }
+
+/** Shows [rec] and hides the other scene; resets overlays for it. */
+function activate(rec) {
+  for (const s of Object.values(scenes)) s.root.visible = s === rec;
+  active = rec;
+  clearSelection();
+  setBadges([]);
+  setLabels([]);
+  applyCameraLimits(rec);
+  hotspotEl.style.display = rec.name === 'ship' && hotspotAnchor ? 'flex' : 'none';
+  requestRender();
+}
+
+function applyCameraLimits(rec) {
+  camera.near = rec.radius / 1000;
+  camera.far = rec.radius * 20;
+  camera.updateProjectionMatrix();
+  controls.minDistance = rec.radius * 0.03;
+  controls.maxDistance = rec.radius * 4;
+}
+
+function homeViewFor(rec) {
+  const dir = HOME_DIR[rec.name].clone().normalize();
+  return { position: fitBox(rec.box, dir, rec.name === 'ship' ? 1.3 : 0.95), target: rec.box.getCenter(new THREE.Vector3()) };
+}
+
+function jumpTo(view) {
+  tween = null;
+  camera.position.copy(view.position);
+  controls.target.copy(view.target);
+  controls.update();
+  requestRender();
+}
+
+const errorText = (err) => (err && err.message ? err.message : String(err));
+
+// First scene: shown as soon as it's loaded, with download progress.
+loadScene(START_SCENE, true).then(
+  (rec) => {
+    activate(rec);
+    if (rec.name === 'ship') placeHotspot();
+    jumpTo(rec.home);
+    send('loaded', { nodes: rec.meshes.size, triangles: rec.triangles, quality: QUALITY, scene: rec.name });
+    // Warm the engine room in the background so the hotspot opens instantly.
+    if (rec.name === 'ship') loadScene('engineRoom', false).catch(() => {});
+  },
+  (err) => send('error', { message: 'Could not load the 3D model: ' + errorText(err) }),
+);
 
 /**
  * Camera position looking along -dir at the box centre, as close as possible
@@ -230,13 +305,17 @@ function fitDistance(radius) {
 
 // ------------------------------------------------------------------ camera tween
 let tween = null;
+/** Animates the camera; resolves when it arrives (or is superseded). */
 function flyTo(position, target, duration = 700) {
-  tween = {
-    fromPos: camera.position.clone(), toPos: position.clone(),
-    fromTarget: controls.target.clone(), toTarget: target.clone(),
-    start: performance.now(), duration,
-  };
-  requestRender();
+  if (tween) tween.done();
+  return new Promise((resolve) => {
+    tween = {
+      fromPos: camera.position.clone(), toPos: position.clone(),
+      fromTarget: controls.target.clone(), toTarget: target.clone(),
+      start: performance.now(), duration, done: resolve,
+    };
+    requestRender();
+  });
 }
 
 function stepTween(now) {
@@ -245,8 +324,98 @@ function stepTween(now) {
   const k = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; // easeInOutCubic
   camera.position.lerpVectors(tween.fromPos, tween.toPos, k);
   controls.target.lerpVectors(tween.fromTarget, tween.toTarget, k);
-  if (t >= 1) tween = null;
+  if (t >= 1) { const done = tween.done; tween = null; done(); }
   return true;
+}
+
+const saveView = () => ({ position: camera.position.clone(), target: controls.target.clone() });
+
+// ------------------------------------------------------------------ fade
+const fadeEl = document.getElementById('fade');
+function fade(to, ms) {
+  fadeEl.style.transitionDuration = ms + 'ms';
+  fadeEl.style.opacity = String(to);
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+// ------------------------------------------------------------------ scene transitions
+/** Camera spot just outside the hull hotspot, looking at it. */
+function hotspotView(distanceScale) {
+  const ship = scenes.ship;
+  const anchor = hotspotAnchor || ship.box.getCenter(new THREE.Vector3());
+  const side = Math.sign(anchor.z - ship.box.getCenter(new THREE.Vector3()).z) || 1;
+  const dir = new THREE.Vector3(-0.35, 0.3, side).normalize();
+  return {
+    position: anchor.clone().addScaledVector(dir, ship.radius * distanceScale),
+    target: anchor.clone(),
+  };
+}
+
+/** Same direction as the scene's home view but further out (fly-in start). */
+function approachView(rec, scale) {
+  const offset = rec.home.position.clone().sub(rec.home.target).multiplyScalar(scale);
+  return { position: rec.home.target.clone().add(offset), target: rec.home.target.clone() };
+}
+
+async function enterEngineRoom(url) {
+  if (switching || !active || active.name === 'engineRoom') return;
+  if (url && !scenes.engineRoom && !loading.engineRoom) engineRoomUrl = url;
+  switching = true;
+  try {
+    const ship = active;
+    ship.saved = saveView();                       // "Back to ship" returns here
+    clearSelection();
+    hotspotEl.style.display = 'none';
+    const roomPromise = loadScene('engineRoom', false);
+    const into = hotspotView(0.06);
+    await flyTo(into.position, into.target, 900);  // dive at the hotspot
+    await fade(1, 220);
+    const room = await roomPromise;
+    activate(room);
+    const start = approachView(room, 1.9);
+    jumpTo(start);
+    fade(0, 380);
+    await flyTo(room.home.position, room.home.target, 950);
+    send('sceneChanged', { scene: 'engineRoom', nodes: room.meshes.size });
+  } catch (err) {
+    // Couldn't open the engine room: stay on the ship.
+    if (scenes.ship) {
+      activate(scenes.ship);
+      jumpTo(scenes.ship.saved || scenes.ship.home);
+    }
+    await fade(0, 200);
+    send('sceneChanged', { scene: 'ship' });
+    send('sceneError', { message: 'Could not open the engine room: ' + errorText(err) });
+  } finally {
+    switching = false;
+  }
+}
+
+async function exitEngineRoom() {
+  if (switching || !active || active.name === 'ship') return;
+  switching = true;
+  try {
+    const room = active;
+    clearSelection();
+    const out = approachView(room, 1.9);
+    const shipPromise = loadScene('ship', !scenes.ship);
+    await Promise.all([flyTo(out.position, out.target, 700), fade(1, 520)]);
+    const ship = await shipPromise;
+    if (!hotspotAnchor) placeHotspot();
+    activate(ship);
+    jumpTo(hotspotView(0.06));                     // come back out of the hotspot
+    fade(0, 380);
+    const back = ship.saved || ship.home;
+    await flyTo(back.position, back.target, 1000); // restore the ship camera
+    send('sceneChanged', { scene: 'ship', nodes: ship.meshes.size });
+  } catch (err) {
+    if (scenes.engineRoom) activate(scenes.engineRoom);
+    await fade(0, 200);
+    send('sceneChanged', { scene: 'engineRoom' });
+    send('sceneError', { message: 'Could not load the ship: ' + errorText(err) });
+  } finally {
+    switching = false;
+  }
 }
 
 // ------------------------------------------------------------------ materials
@@ -324,11 +493,11 @@ function applyMaterial(mesh, kind) {
 let selection = null; // { members:Set, anchor:Vector3, label }
 
 function select(members, label, category) {
-  if (!modelRoot) return;
+  if (!active || switching) return;
   const set = new Set(members);
   const box = new THREE.Box3();
   let found = 0;
-  modelRoot.traverse((obj) => {
+  active.root.traverse((obj) => {
     if (!obj.isMesh) return;
     const isMember = set.has(obj.userData.partName);
     applyMaterial(obj, isMember ? 'hi' : 'dim');
@@ -337,7 +506,7 @@ function select(members, label, category) {
   if (!found) { clearSelection(); return; }
 
   const center = box.getCenter(new THREE.Vector3());
-  const radius = Math.max(box.getSize(new THREE.Vector3()).length() / 2, 1);
+  const radius = Math.max(box.getSize(new THREE.Vector3()).length() / 2, active.radius * 0.01);
   // Keep the current viewing direction, move in to frame the part.
   const dir = camera.position.clone().sub(controls.target).normalize();
   const dist = Math.max(fitDistance(radius) * 1.4, controls.minDistance * 2);
@@ -353,20 +522,21 @@ function select(members, label, category) {
   text.textContent = selection.label; // textContent: names can't inject HTML
   labelEl.appendChild(text);
   labelEl.style.display = selection.label ? 'flex' : 'none';
+  refreshTagVisibility();
   requestRender();
 }
 
 function clearSelection() {
-  if (!modelRoot) return;
-  modelRoot.traverse((obj) => { if (obj.isMesh) applyMaterial(obj, 'original'); });
+  if (active) active.root.traverse((obj) => { if (obj.isMesh) applyMaterial(obj, 'original'); });
   selection = null;
   labelEl.style.display = 'none';
+  refreshTagVisibility();
   requestRender();
 }
 
 function resetView() {
   clearSelection();
-  if (homeView) flyTo(homeView.position, homeView.target, 800);
+  if (active && !switching) flyTo(active.home.position, active.home.target, 800);
 }
 
 // ------------------------------------------------------------------ tap to select
@@ -377,7 +547,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   down = { x: e.clientX, y: e.clientY, t: performance.now(), multi: !e.isPrimary };
 });
 renderer.domElement.addEventListener('pointerup', (e) => {
-  if (!down || !modelRoot || down.multi) { down = null; return; }
+  if (!down || !active || switching || down.multi) { down = null; return; }
   const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
   const quick = performance.now() - down.t < 350;
   down = null;
@@ -388,7 +558,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
     -(e.clientY / window.innerHeight) * 2 + 1,
   );
   raycaster.setFromCamera(ndc, camera);
-  const hit = raycaster.intersectObject(modelRoot, true).find((h) => {
+  const hit = raycaster.intersectObject(active.root, true).find((h) => {
     // when something is selected, dimmed parts are still tappable
     return h.object.isMesh && h.object.userData.partName;
   });
@@ -400,24 +570,37 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 const labelEl = document.getElementById('label');
 const hotspotEl = document.getElementById('hotspot');
 const badgeLayer = document.getElementById('badges');
+const tagLayer = document.getElementById('tags');
 let hotspotAnchor = null;
 let badges = []; // [{ anchor:Vector3, el }]
+let tags = [];   // [{ anchor:Vector3, el, members:[] }]
 
-hotspotEl.addEventListener('click', () => send('engineRoomTapped'));
+hotspotEl.addEventListener('click', () => { if (!switching) send('engineRoomTapped'); });
 
 function placeHotspot() {
-  if (!SHOW_HOTSPOT) return;
+  if (!SHOW_HOTSPOT || !scenes.ship) return;
+  const ship = scenes.ship;
   // Engine room sits low in the hull near the stern (-X end), above the propeller.
-  const hull = meshesByName.get('Ship_Body') || modelRoot;
+  const hull = ship.meshes.get('Ship_Body') || ship.root;
   const box = new THREE.Box3().setFromObject(hull);
   const size = box.getSize(new THREE.Vector3());
   // Use the hull side that faces the starting camera.
-  const sideZ = homeView && homeView.position.z < box.getCenter(new THREE.Vector3()).z
+  const sideZ = ship.home.position.z < box.getCenter(new THREE.Vector3()).z
     ? box.min.z : box.max.z;
   // Near the stern at the waterline; the button hangs below this point.
   hotspotAnchor = new THREE.Vector3(box.min.x + size.x * 0.18, box.min.y + size.y * 0.25, sideZ);
   hotspotEl.innerHTML = ICONS.engineer + '<span>Engine Room</span>';
-  hotspotEl.style.display = 'flex';
+  if (active === ship) hotspotEl.style.display = 'flex';
+}
+
+function boxOfMembers(members) {
+  const box = new THREE.Box3();
+  if (!active) return box;
+  for (const m of members) {
+    const mesh = active.meshes.get(m);
+    if (mesh) box.expandByObject(mesh);
+  }
+  return box;
 }
 
 /** badges: [{ node, count }] - red open-findings counters over parts. */
@@ -425,9 +608,8 @@ function setBadges(list) {
   badgeLayer.innerHTML = '';
   badges = [];
   for (const { node, count } of list || []) {
-    const mesh = meshesByName.get(node);
-    if (!mesh || !count) continue;
-    const box = new THREE.Box3().setFromObject(mesh);
+    if (!active || !active.meshes.get(node) || !count) continue;
+    const box = boxOfMembers([node]);
     const el = document.createElement('div');
     el.className = 'badge';
     el.textContent = String(count);
@@ -435,6 +617,43 @@ function setBadges(list) {
     badges.push({ anchor: new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2), el });
   }
   requestRender();
+}
+
+/**
+ * Floating name tags (engine room machines): [{ members, label, category }].
+ * A tag is a 48dp-tall touch target; tapping it selects the part like a
+ * tap on the 3D mesh.
+ */
+function setLabels(list) {
+  tagLayer.innerHTML = '';
+  tags = [];
+  for (const item of list || []) {
+    const members = (item.members || []).filter((m) => active && active.meshes.has(m));
+    if (!members.length) continue;
+    const box = boxOfMembers(members);
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'tag';
+    const text = document.createElement('span');
+    text.textContent = item.label || members[0];
+    el.appendChild(text);
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!switching) send('partTapped', { node: members[0] });
+    });
+    tagLayer.appendChild(el);
+    tags.push({ anchor: new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2), el, members });
+  }
+  refreshTagVisibility();
+  requestRender();
+}
+
+/** The selected part already has the big label; hide its small tag. */
+function refreshTagVisibility() {
+  for (const t of tags) {
+    const selected = selection && t.members.some((m) => selection.members.has(m));
+    t.el.classList.toggle('hidden', !!selected);
+  }
 }
 
 const tmp = new THREE.Vector3();
@@ -452,8 +671,52 @@ function placeAt(el, anchor, offsetY = 0, below = false) {
 
 function updateOverlays() {
   if (selection && selection.label) placeAt(labelEl, selection.anchor, 12);
-  if (hotspotAnchor) placeAt(hotspotEl, hotspotAnchor, 16, true);
+  if (hotspotAnchor && active && active.name === 'ship') placeAt(hotspotEl, hotspotAnchor, 16, true);
   for (const b of badges) placeAt(b.el, b.anchor, 4);
+  if (tags.length) placeTags();
+}
+
+const TAG_H = 24; // visible pill height (px)
+/**
+ * Places the machine tags without overlaps: tags nearest the bottom of the
+ * screen keep their spot, and any tag that would collide with one already
+ * placed (or with the selected part's label) is stacked above it.
+ */
+function placeTags() {
+  const placed = [];
+  if (selection && selection.label && labelEl.style.visibility !== 'hidden') {
+    tmp.copy(selection.anchor).project(camera);
+    placed.push({
+      x: (tmp.x * 0.5 + 0.5) * window.innerWidth,
+      y: (-tmp.y * 0.5 + 0.5) * window.innerHeight - 12,
+      w: labelEl.offsetWidth || 120, h: labelEl.offsetHeight || 30,
+    });
+  }
+  const items = [];
+  for (const t of tags) {
+    if (t.el.classList.contains('hidden')) continue;
+    tmp.copy(t.anchor).project(camera);
+    if (!(tmp.z < 1 && Math.abs(tmp.x) < 1.2 && Math.abs(tmp.y) < 1.2)) {
+      t.el.style.visibility = 'hidden';
+      continue;
+    }
+    items.push({ t, x: (tmp.x * 0.5 + 0.5) * window.innerWidth, y: (-tmp.y * 0.5 + 0.5) * window.innerHeight - 6 });
+  }
+  items.sort((a, b) => b.y - a.y);
+  for (const it of items) {
+    if (!it.t.w) it.t.w = it.t.el.firstChild.offsetWidth || 0;
+    const w = it.t.w || 90;
+    let y = it.y; // bottom edge of the pill
+    for (let k = 0; k < tags.length; k++) {
+      const hit = placed.find((r) => Math.abs(r.x - it.x) < (r.w + w) / 2 + 4 &&
+        y > r.y - r.h - 2 && y - TAG_H < r.y + 2);
+      if (!hit) break;
+      y = hit.y - hit.h - 3;
+    }
+    placed.push({ x: it.x, y, w, h: TAG_H });
+    it.t.el.style.visibility = 'visible';
+    it.t.el.style.transform = `translate(-50%, -100%) translate(${it.x}px, ${y}px)`;
+  }
 }
 
 // ------------------------------------------------------------------ icons
@@ -473,9 +736,14 @@ function iconFor(category) {
   if (c.includes('container')) return 'container';
   if (c.includes('mooring') || c.includes('anchor')) return 'anchor';
   if (c.includes('life') || c.includes('hull')) return 'boat';
+  if (c.includes('engine')) return 'engineer';
   return 'part';
 }
 
 // ------------------------------------------------------------------ public API
-window.viewer = { select, clearSelection, resetView, setBadges };
+window.viewer = {
+  select, clearSelection, resetView, setBadges, setLabels,
+  enterEngineRoom, exitEngineRoom,
+  get scene() { return active ? active.name : null; },
+};
 send('bridgeReady');

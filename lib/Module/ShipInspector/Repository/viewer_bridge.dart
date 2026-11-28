@@ -5,6 +5,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../core/config/config.dart';
 import '../../../core/services/local_asset_server.dart';
+import '../model/part_catalog.dart';
 
 /// Commands Flutter sends to the 3D viewer.
 /// The Bloc depends on this abstract class, not on the WebView, so it can be
@@ -22,12 +23,21 @@ abstract class ViewerBridge {
   /// Red counters over parts: node name -> count (0 hides it).
   Future<void> setBadges(Map<String, int> countsByNode);
 
-  /// Loads the separate engine-room scene (12 EngineRoom_* machines).
+  /// Floating name tags over [parts] (the engine room's 12 machines).
+  /// An empty list removes them. Default no-op for simple test doubles.
+  Future<void> setLabels(List<PartInfo> parts) async {}
+
+  /// 3D transition into the separate engine-room scene (12 EngineRoom_*
+  /// machines). The viewer answers with a `sceneChanged` message.
   /// Default no-op so simple test doubles don't have to implement navigation.
   Future<void> enterEngineRoom() async {}
 
-  /// Reloads the ship scene after the engine room.
+  /// 3D transition back to the ship, restoring the ship camera.
   Future<void> exitEngineRoom() async {}
+
+  /// Reloads the whole viewer page on [engineRoom] or the ship (Retry after
+  /// an error).
+  Future<void> reload({required bool engineRoom}) async {}
 }
 
 /// Real implementation: calls `window.viewer.*` inside the WebView.
@@ -50,27 +60,26 @@ class WebViewViewerBridge implements ViewerBridge {
     }
   }
 
-  /// The engine room is a separate GLB scene: the same viewer page is
-  /// reloaded with a different `model` query (and `hotspot=0` so the ship's
-  /// engine-room hotspot is hidden).
-  Future<void> _openViewer({
-    required String model,
-    String? modelLow,
-    bool hotspot = true,
-  }) async {
+  /// Opens the viewer page. Both scenes live in the same page: the ship and
+  /// the engine room (loaded on demand); `scene` picks the one shown first.
+  Future<void> _openViewer({required bool engineRoom}) async {
     try {
       await _server.start();
       await _controller.loadRequest(
-        _server.url('/web/viewer.html', {
-          'model': model,
-          if (modelLow != null) 'modelLow': modelLow,
-          if (!hotspot) 'hotspot': '0',
-        }),
+        _server.url('/web/viewer.html', viewerQuery(engineRoom: engineRoom)),
       );
     } catch (e) {
       debugPrint('ViewerBridge scene load failed: $e');
     }
   }
+
+  /// Page query for viewer.html.
+  static Map<String, String> viewerQuery({bool engineRoom = false}) => {
+        'model': Config.shipModelPath,
+        'modelLow': Config.shipModelLowPath,
+        'engineRoom': Config.engineRoomModelPath,
+        if (engineRoom) 'scene': 'engineRoom',
+      };
 
   @override
   Future<void> select(List<String> members, String label,
@@ -92,14 +101,21 @@ class WebViewViewerBridge implements ViewerBridge {
       ]);
 
   @override
-  Future<void> enterEngineRoom() => _openViewer(
-        model: Config.engineRoomModelPath,
-        hotspot: false,
-      );
+  Future<void> setLabels(List<PartInfo> parts) => _call('setLabels', [
+        [
+          for (final PartInfo p in parts)
+            {'members': p.members, 'label': p.tagLabel, 'category': p.category},
+        ],
+      ]);
 
   @override
-  Future<void> exitEngineRoom() => _openViewer(
-        model: Config.shipModelPath,
-        modelLow: Config.shipModelLowPath,
-      );
+  Future<void> enterEngineRoom() =>
+      _call('enterEngineRoom', [Config.engineRoomModelPath]);
+
+  @override
+  Future<void> exitEngineRoom() => _call('exitEngineRoom');
+
+  @override
+  Future<void> reload({required bool engineRoom}) =>
+      _openViewer(engineRoom: engineRoom);
 }

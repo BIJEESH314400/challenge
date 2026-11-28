@@ -63,7 +63,7 @@ class InspectorBloc extends Bloc<InspectorEvent, InspectorState> {
       }
     }
 
-    await _syncBadgesIfReady(state.catalog, state.openFindingsByPart);
+    await _syncSceneOverlays();
     // If the catalogue fails the 3D view still works; taps fall back to
     // nothing selected and the part list button stays disabled.
   }
@@ -81,9 +81,14 @@ class InspectorBloc extends Bloc<InspectorEvent, InspectorState> {
           progress: 1,
           preparing: false,
         ));
-        await _syncBadgesIfReady(state.catalog, state.openFindingsByPart);
+        await _syncSceneOverlays();
       case ViewerError(:final message):
-        emit(state.copyWith(status: InspectorStatus.error, errorMessage: message));
+        emit(state.copyWith(
+          status: InspectorStatus.error,
+          errorMessage: message,
+          switchingScene: false,
+          clearPending: true,
+        ));
       case ViewerPartTapped(:final node):
         // Engine-room geometry (floor, walls, pipes) is not a part.
         if (node.startsWith('Room_')) {
@@ -102,6 +107,10 @@ class InspectorBloc extends Bloc<InspectorEvent, InspectorState> {
       case ViewerEngineRoomTapped():
         emit(state.copyWith(engineRoomRequests: state.engineRoomRequests + 1));
         await _switchScene(InspectorScene.engineRoom, emit);
+      case ViewerSceneChanged(:final engineRoom):
+        await _onSceneChanged(engineRoom, emit);
+      case ViewerSceneError(:final message):
+        emit(state.copyWith(sceneError: message, clearPending: true));
       case ViewerFps(:final value):
         emit(state.copyWith(fps: value));
       case ViewerBridgeReady() || ViewerUnknown():
@@ -115,9 +124,36 @@ class InspectorBloc extends Bloc<InspectorEvent, InspectorState> {
     if (catalog != null) await _select(catalog.resolve(event.node), emit);
   }
 
+  /// Selects [part]. A part in the other scene (e.g. the main engine while
+  /// the ship is on screen) first switches scene, then is selected when the
+  /// viewer reports `sceneChanged`.
   Future<void> _select(PartInfo part, Emitter<InspectorState> emit) async {
+    if (part.isEngineRoom != state.isEngineRoom) {
+      if (!state.isReady || state.switchingScene) return;
+      emit(state.copyWith(pendingSelection: part));
+      await _switchScene(
+        part.isEngineRoom ? InspectorScene.engineRoom : InspectorScene.ship,
+        emit,
+      );
+      return;
+    }
     emit(state.copyWith(selected: part));
     await _bridge.select(part.members, part.name, category: part.category);
+  }
+
+  Future<void> _onSceneChanged(
+      bool engineRoom, Emitter<InspectorState> emit) async {
+    final PartInfo? pending = state.pendingSelection;
+    emit(state.copyWith(
+      scene: engineRoom ? InspectorScene.engineRoom : InspectorScene.ship,
+      switchingScene: false,
+      clearPending: true,
+      clearSelected: true,
+    ));
+    await _syncSceneOverlays();
+    if (pending != null && pending.isEngineRoom == engineRoom) {
+      await _select(pending, emit);
+    }
   }
 
   Future<void> _onCleared(
@@ -140,26 +176,20 @@ class InspectorBloc extends Bloc<InspectorEvent, InspectorState> {
       openFindingsByPart: state.openFindingsByPart,
       scene: scene,
     ));
-    if (scene == InspectorScene.engineRoom) {
-      await _bridge.enterEngineRoom();
-    } else {
-      await _bridge.exitEngineRoom();
-    }
+    await _bridge.reload(engineRoom: scene == InspectorScene.engineRoom);
   }
 
-  /// Switches between the ship and the engine-room GLB scene. The viewer
-  /// page is reloaded with the matching model, so the screen shows its
-  /// loading overlay until the new scene reports `loaded`.
+  /// Switches between the ship and the engine-room GLB scene with a 3D
+  /// transition inside the viewer (no page reload). The 3D view stays
+  /// visible; [InspectorState.switchingScene] is true until the viewer
+  /// reports `sceneChanged`.
   Future<void> _switchScene(
       InspectorScene scene, Emitter<InspectorState> emit) async {
-    if (state.scene == scene) return;
+    if (state.scene == scene || !state.isReady || state.switchingScene) return;
     emit(state.copyWith(
-      scene: scene,
-      status: InspectorStatus.loading,
-      progress: 0,
-      preparing: false,
+      switchingScene: true,
       clearSelected: true,
-      clearError: true,
+      clearSceneError: true,
     ));
     if (scene == InspectorScene.engineRoom) {
       await _bridge.enterEngineRoom();
@@ -178,6 +208,16 @@ class InspectorBloc extends Bloc<InspectorEvent, InspectorState> {
       emit(state.copyWith(openFindingsByPart: model));
       await _syncBadgesIfReady(state.catalog, model);
     }
+  }
+
+  /// Badges and floating name tags for the scene on screen.
+  Future<void> _syncSceneOverlays() async {
+    await _syncBadgesIfReady(state.catalog, state.openFindingsByPart);
+    final PartCatalog? catalog = state.catalog;
+    if (!state.isReady || catalog == null) return;
+    await _bridge.setLabels(state.isEngineRoom
+        ? catalog.allParts.where((PartInfo p) => p.isEngineRoom).toList()
+        : const <PartInfo>[]);
   }
 
   Future<void> _syncBadgesIfReady(

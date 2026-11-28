@@ -13,6 +13,8 @@ import 'package:challenge/core/network/mock/mock_parts_backend.dart';
 import 'package:challenge/core/services/local_asset_server.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:challenge/Module/ShipInspector/model/part_catalog.dart';
+
 import 'helpers/fakes.dart';
 
 /// Records what the Bloc asked the 3D viewer to do (no WebView needed).
@@ -39,6 +41,24 @@ class FakeViewerBridge extends ViewerBridge {
     calls.add('badges');
     lastBadges = Map<String, int>.from(countsByNode);
   }
+
+  List<String>? lastLabels;
+
+  @override
+  Future<void> setLabels(List<PartInfo> parts) async {
+    calls.add('labels:${parts.length}');
+    lastLabels = parts.map((p) => p.tagLabel).toList();
+  }
+
+  @override
+  Future<void> enterEngineRoom() async => calls.add('enterEngineRoom');
+
+  @override
+  Future<void> exitEngineRoom() async => calls.add('exitEngineRoom');
+
+  @override
+  Future<void> reload({required bool engineRoom}) async =>
+      calls.add('reload:$engineRoom');
 }
 
 Future<void> _settle() => Future<void>.delayed(const Duration(milliseconds: 20));
@@ -145,6 +165,90 @@ void main() {
     await _settle();
     expect(bloc.state.status, InspectorStatus.loading);
     expect(bloc.state.catalog, isNotNull); // catalogue kept
+  });
+
+  group('engine room (3D transition, no page reload)', () {
+    Future<void> ready() async {
+      fromViewer('{"type":"loaded","nodes":496,"triangles":1}');
+      await _settle();
+    }
+
+    test('hotspot -> transition; sceneChanged -> 12 floating labels', () async {
+      await ready();
+      fromViewer('{"type":"engineRoomTapped"}');
+      await _settle();
+      expect(bridge.calls, contains('enterEngineRoom'));
+      expect(bloc.state.switchingScene, isTrue);
+      expect(bloc.state.status, InspectorStatus.ready); // 3D stays visible
+      expect(bloc.state.isEngineRoom, isFalse);
+
+      fromViewer('{"type":"sceneChanged","scene":"engineRoom"}');
+      await _settle();
+      expect(bloc.state.isEngineRoom, isTrue);
+      expect(bloc.state.switchingScene, isFalse);
+      expect(bridge.lastLabels, hasLength(12));
+      expect(bridge.lastLabels, containsAll(<String>[
+        'Main engine', 'Aux. engine 1', 'Aux. engine 2', 'Aux. engine 3',
+        'Shaft line', 'Main switchboard', 'Ballast pump', 'Fire pump',
+        'Cooling pump', 'Air comp. 1', 'Air comp. 2', 'Boiler',
+      ]));
+    });
+
+    test('selecting an engine-room part from the ship switches scene first',
+        () async {
+      await ready();
+      final PartInfo mainEngine = bloc.state.catalog!.allParts
+          .firstWhere((p) => p.rawName == 'EngineRoom_MainEngine');
+      bloc.add(PartSelected(mainEngine));
+      await _settle();
+      expect(bridge.calls.last, 'enterEngineRoom');
+      expect(bloc.state.pendingSelection, mainEngine);
+      expect(bloc.state.selected, isNull);
+
+      fromViewer('{"type":"sceneChanged","scene":"engineRoom"}');
+      await _settle();
+      expect(bloc.state.selected, mainEngine);
+      expect(bloc.state.pendingSelection, isNull);
+      expect(bridge.calls.last, 'select:Main Engine');
+    });
+
+    test('back to ship clears the labels', () async {
+      await ready();
+      fromViewer('{"type":"engineRoomTapped"}');
+      fromViewer('{"type":"sceneChanged","scene":"engineRoom"}');
+      await _settle();
+      bloc.add(const ExitEngineRoomRequested());
+      await _settle();
+      expect(bridge.calls.last, 'exitEngineRoom');
+      fromViewer('{"type":"sceneChanged","scene":"ship"}');
+      await _settle();
+      expect(bloc.state.isEngineRoom, isFalse);
+      expect(bridge.lastLabels, isEmpty);
+    });
+
+    test('scene error is surfaced and the pending selection dropped', () async {
+      await ready();
+      fromViewer('{"type":"engineRoomTapped"}');
+      await _settle();
+      fromViewer('{"type":"sceneChanged","scene":"ship"}');
+      fromViewer('{"type":"sceneError","message":"Could not open the engine room"}');
+      await _settle();
+      expect(bloc.state.sceneError, 'Could not open the engine room');
+      expect(bloc.state.isEngineRoom, isFalse);
+      expect(bloc.state.switchingScene, isFalse);
+    });
+
+    test('retry in the engine room reloads the page on the engine room',
+        () async {
+      await ready();
+      fromViewer('{"type":"engineRoomTapped"}');
+      fromViewer('{"type":"sceneChanged","scene":"engineRoom"}');
+      await _settle();
+      fromViewer('{"type":"error","message":"boom"}');
+      bloc.add(const ViewerReloadRequested());
+      await _settle();
+      expect(bridge.calls.last, 'reload:true');
+    });
   });
 
   group('ViewerMessage.parse', () {
