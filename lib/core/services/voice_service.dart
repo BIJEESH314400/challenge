@@ -38,6 +38,7 @@ abstract class VoiceService {
     required void Function(String words, bool isFinal) onResult,
     void Function(String error)? onError,
     void Function(bool listening)? onListeningChanged,
+    void Function(double level)? onSoundLevel,
     Duration timeout = const Duration(seconds: 10),
   });
 
@@ -99,6 +100,7 @@ class SpeechToTextVoiceService implements VoiceService {
     required void Function(String words, bool isFinal) onResult,
     void Function(String error)? onError,
     void Function(bool listening)? onListeningChanged,
+    void Function(double level)? onSoundLevel,
     Duration timeout = const Duration(seconds: 10),
   }) async {
     _activeOnError = onError;
@@ -107,6 +109,11 @@ class SpeechToTextVoiceService implements VoiceService {
     await _speech.listen(
       onResult: (result) =>
           onResult(result.recognizedWords, result.finalResult),
+      // Raw level is roughly -2..10 dB on Android: map it to 0..1 for the
+      // waveform.
+      onSoundLevelChange: onSoundLevel == null
+          ? null
+          : (db) => onSoundLevel(((db + 2) / 12).clamp(0.0, 1.0).toDouble()),
       listenOptions: SpeechListenOptions(
         partialResults: true,
         cancelOnError: true,
