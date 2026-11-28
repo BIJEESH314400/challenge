@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../Widgets/app_card.dart';
+import '../../../../widgets/app_card.dart';
 import '../../../../core/utils/appColor/appColor.dart';
 import '../../../../core/utils/date_format.dart';
 import '../../model/dashboard_model.dart';

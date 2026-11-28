@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../Widgets/state_views.dart';
+import '../../../../widgets/state_views.dart';
 import '../../model/part_catalog.dart';
 import 'part_category_icon.dart';
 

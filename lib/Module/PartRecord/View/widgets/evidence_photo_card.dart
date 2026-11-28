@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-import '../../../../Widgets/app_card.dart';
+import '../../../../widgets/app_card.dart';
 import '../../../../core/services/photo_service.dart';
 import '../../../../core/utils/appColor/appColor.dart';
 

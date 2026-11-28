@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../Widgets/state_views.dart';
+import '../../../widgets/state_views.dart';
 import '../../../core/commonApiBloc/commonStateBloc.dart';
 import '../../MainShell/bloc/main_shell_cubit.dart';
 import '../bloc/home_cubit.dart';

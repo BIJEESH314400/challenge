@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../Widgets/marine_inspect_logo.dart';
+import '../../../../widgets/marine_inspect_logo.dart';
 import '../../../../core/utils/appColor/appColor.dart';
 
 /// Opening animation for the splash logo:

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../Widgets/marine_inspect_logo.dart';
+import '../../../../widgets/marine_inspect_logo.dart';
 import '../../../../core/config/config.dart';
 import '../../../../core/utils/appColor/appColor.dart';
 
