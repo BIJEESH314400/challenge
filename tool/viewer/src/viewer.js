@@ -440,7 +440,7 @@ function variantsFor(original) {
     const hi = original.clone();
     if (hi.emissive) {
       hi.emissive = new THREE.Color(0x38bdf8);   // cyan glow over the real colours
-      hi.emissiveIntensity = 0.55;
+      hi.emissiveIntensity = 0.3;
       hi.emissiveMap = null;
     }
     const dim = original.clone();
@@ -478,9 +478,12 @@ function select(members, label, category) {
 
   const center = box.getCenter(new THREE.Vector3());
   const radius = Math.max(box.getSize(new THREE.Vector3()).length() / 2, active.radius * 0.01);
-  // Keep the current viewing direction, move in to frame the part.
-  const dir = camera.position.clone().sub(controls.target).normalize();
+  // Keep the current viewing direction, move in to frame the part; if
+  // something else would hide it (a generator behind the main engine),
+  // look from higher up instead.
   const dist = Math.max(fitDistance(radius) * 1.4, controls.minDistance * 2);
+  const dir = clearViewDirection(box, center, dist, set,
+    camera.position.clone().sub(controls.target).normalize());
   flyTo(center.clone().add(dir.multiplyScalar(dist)), center);
 
   selection = {
@@ -495,6 +498,50 @@ function select(members, label, category) {
   labelEl.style.display = selection.label ? 'flex' : 'none';
   refreshTagVisibility();
   requestRender();
+}
+
+/**
+ * A camera direction (unit vector from the part towards the camera) from
+ * which the part is visible: the current one if nothing blocks it, else the
+ * same compass direction tilted up step by step towards straight down.
+ * "Visible" = clear lines of sight from the part's centre, bottom and both
+ * ends to the camera (one ray from the centre can graze over an obstacle
+ * that still hides most of the part).
+ */
+const occlusionRay = new THREE.Raycaster();
+function clearViewDirection(box, center, dist, members, current) {
+  const size = box.getSize(new THREE.Vector3());
+  const samples = [
+    center,
+    new THREE.Vector3(center.x, box.min.y + size.y * 0.15, center.z),
+    new THREE.Vector3(box.min.x + size.x * 0.15, center.y, center.z),
+    new THREE.Vector3(box.max.x - size.x * 0.15, center.y, center.z),
+    new THREE.Vector3(center.x, center.y, box.min.z + size.z * 0.15),
+    new THREE.Vector3(center.x, center.y, box.max.z - size.z * 0.15),
+  ];
+  const flat = new THREE.Vector3(current.x, 0, current.z);
+  if (flat.lengthSq() < 1e-6) flat.set(0, 0, 1);
+  flat.normalize();
+  const start = Math.asin(THREE.MathUtils.clamp(current.y, -1, 1));
+  const candidates = [current.clone()];
+  for (const deg of [45, 58, 70, 80, 88]) {
+    const a = THREE.MathUtils.degToRad(deg);
+    if (a <= start) continue;
+    candidates.push(flat.clone().multiplyScalar(Math.cos(a)).add(new THREE.Vector3(0, Math.sin(a), 0)));
+  }
+  const toCam = new THREE.Vector3();
+  for (const dir of candidates) {
+    const camPos = center.clone().addScaledVector(dir, dist);
+    const blocked = samples.some((p) => {
+      toCam.copy(camPos).sub(p);
+      occlusionRay.set(p, toCam.clone().normalize());
+      occlusionRay.far = toCam.length();
+      return occlusionRay.intersectObject(active.root, true).some((h) =>
+        h.object.isMesh && h.object.visible && !members.has(h.object.userData.partName));
+    });
+    if (!blocked) return dir.clone();
+  }
+  return candidates[candidates.length - 1].clone();
 }
 
 function clearSelection() {
