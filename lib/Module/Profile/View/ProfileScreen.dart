@@ -14,6 +14,7 @@ import '../../../theme/theme_state.dart';
 import '../bloc/profile_cubit.dart';
 import '../bloc/profile_state.dart';
 import 'widgets/about_sheet.dart';
+import 'widgets/logout_sheet.dart';
 
 /// Profile tab: user card, stats, settings (dark mode, voice feedback,
 /// about) and logout. Light and dark versions follow the app theme.
@@ -37,22 +38,11 @@ class _ProfileView extends StatelessWidget {
   const _ProfileView();
 
   Future<void> _confirmLogout(BuildContext context) async {
-    final bool? ok = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Log out?'),
-        content: const Text('You will need to sign in again.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Log out'),
-          ),
-        ],
-      ),
+    final UserModel? user = context.read<ProfileCubit>().state.user;
+    final bool? ok = await LogoutSheet.show(
+      context,
+      name: user?.name,
+      email: user?.email,
     );
     if (ok == true && context.mounted) {
       context.read<ProfileCubit>().logout();

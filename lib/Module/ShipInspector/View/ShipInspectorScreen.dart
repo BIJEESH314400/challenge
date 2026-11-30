@@ -399,7 +399,13 @@ class _InspectorView extends StatelessWidget {
         child: BlocBuilder<InspectorBloc, InspectorState>(
           builder: (context, state) {
             final InspectorBloc bloc = context.read<InspectorBloc>();
-            final bool compactBar = state.isEngineRoom || state.switchingScene;
+            // With a scene chip ("Engine Room", "Opening engine room…") the
+            // top row is too narrow on phones for text labels, so those show
+            // icons only. Tablets / wide screens (>= 480 dp) have room and
+            // keep "Reset view" / "Part list" everywhere.
+            final bool chipShown = state.isEngineRoom || state.switchingScene;
+            final bool compactBar =
+                chipShown && MediaQuery.sizeOf(context).width < 480;
             return Scaffold(
               backgroundColor: AppColors.darkBackground,
               body: Stack(
@@ -461,9 +467,9 @@ class _InspectorView extends StatelessWidget {
                             InspectorOverlayButton(
                               key: const Key('reset_view_button'),
                               icon: Icons.refresh_rounded,
-                              // With a scene chip shown the row is too
-                              // narrow for text labels on phones: icons only
-                              // (tooltip + screen-reader label kept).
+                              // Icons only on narrow phones with a scene
+                              // chip (see compactBar); tooltip + screen-
+                              // reader label kept.
                               label: compactBar ? null : 'Reset view',
                               tooltip: 'Reset view',
                               onPressed: state.isReady && !state.switchingScene
@@ -490,9 +496,11 @@ class _InspectorView extends StatelessWidget {
                   // Bottom: vessel / selection card + mic
                   if (state.isReady)
                     Positioned(
-                      left: 16,
-                      right: 16,
-                      bottom: 16,
+                      // Stay above Android's navigation bar (tablets,
+                      // 3-button navigation) and clear of side notches.
+                      left: 16 + MediaQuery.viewPaddingOf(context).left,
+                      right: 16 + MediaQuery.viewPaddingOf(context).right,
+                      bottom: 16 + MediaQuery.viewPaddingOf(context).bottom,
                       child: InspectorBottomBar(
                         selected: state.selected,
                         title: state.isEngineRoom

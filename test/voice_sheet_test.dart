@@ -1,7 +1,7 @@
-// Requirement 11: the voice sheet (recorder style: timer, waveform, mic,
-// Delete / Pause / Send) must show the real listening state, keep words
-// across Pause/Resume, send on demand, ignore late results from an old
-// session, and run the "add finding" dictation.
+// Requirement 11: the Assistant-style voice sheet must show the real
+// listening state and the live words, run a command by itself when the user
+// stops talking (or taps the dots), ignore late results from an old session,
+// support typing and "Try saying" chips, and run the "add finding" dictation.
 //
 // The fake recognizer behaves like speech_to_text: listen() returns as soon
 // as listening has STARTED, and status / results arrive later via callbacks.
@@ -116,87 +116,98 @@ void main() {
   Future<void> close(WidgetTester tester) async {
     // Close the sheet so the recording timer is cancelled before the test ends.
     if (find.byType(VoiceCommandSheet).evaluate().isNotEmpty) {
-      await tester.tap(find.bySemanticsLabel('Delete and close'));
+      await tester.tap(find.bySemanticsLabel('Close'));
       await tester.pumpAndSettle();
     }
   }
 
-  testWidgets('recorder bar: timer, waveform and Pause while the recognizer '
-      'is on; Resume once it stops by itself', (tester) async {
+  testWidgets('listening: dots and live words; a mic button once the '
+      'recognizer stops by itself', (tester) async {
     await open(tester);
     expect(voice.listenCalls, 1);
-    expect(find.byKey(const Key('voice_clock')), findsOneWidget);
-    expect(find.text('Pause'), findsOneWidget);
     expect(transcript(tester), 'Listening…');
     expect(find.bySemanticsLabel('Listening'), findsOneWidget);
 
-    voice.level(0.7); // waveform gets a sample
-    voice.micClosed(); // silence / timeout
+    voice.level(0.7); // the dots react to the voice level
+    voice.say('show main', isFinal: false);
     await tester.pump();
-    expect(find.text('Resume'), findsOneWidget);
-    expect(transcript(tester), 'Tap Resume to speak again');
+    expect(transcript(tester), 'show main'); // live words
+
+    voice.micClosed(); // silence / timeout without a final result
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.bySemanticsLabel('Start listening'), findsOneWidget);
+    expect(find.bySemanticsLabel('Listening'), findsNothing);
     await close(tester);
   });
 
-  testWidgets('Pause keeps the words, Resume adds to them, and the joined '
-      'command runs', (tester) async {
+  testWidgets('a final result runs the command by itself (no Send button)', (
+    tester,
+  ) async {
     await open(tester);
-    voice.say('show main', isFinal: false);
-    await tester.pump();
-    expect(transcript(tester), 'show main');
-
-    await tester.tap(find.bySemanticsLabel('Pause listening'));
-    await tester.pump();
-    expect(voice.stopCalls, 1);
-    expect(find.text('Resume'), findsOneWidget);
-    // The stopped session's final result is kept, not run.
-    voice.say('show main');
-    await tester.pump();
-    expect(commands, isEmpty);
-    expect(transcript(tester), 'show main');
-
-    await tester.tap(find.bySemanticsLabel('Resume listening'));
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(voice.listenCalls, 2);
-    voice.say('engine');
+    voice.say('show main engine');
     await tester.pumpAndSettle();
     expect((commands.single as VoiceSelectPart).query, 'main engine');
     expect(find.byType(VoiceCommandSheet), findsNothing);
   });
 
-  testWidgets('Send runs what was heard so far without waiting for silence', (
-    tester,
-  ) async {
+  testWidgets('tapping the dots stops listening and runs what was heard; a '
+      'late final result does not run it twice', (tester) async {
     await open(tester);
     voice.say('list findings', isFinal: false);
     await tester.pump();
-    await tester.tap(find.bySemanticsLabel('Send'));
+    await tester.tap(find.bySemanticsLabel('Listening'));
     await tester.pumpAndSettle();
+    expect(voice.stopCalls, greaterThanOrEqualTo(1));
     expect(commands.single, isA<VoiceListFindings>());
-    // A late final result must not run it twice.
+
     voice.firstOnResult!('list findings', true);
     await tester.pump();
     expect(commands, hasLength(1));
   });
 
-  testWidgets('Send with nothing said shows a hint and keeps the sheet open', (
-    tester,
-  ) async {
+  testWidgets('tapping the mic after it stopped listens again', (tester) async {
     await open(tester);
+    voice.micClosed();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.bySemanticsLabel('Start listening'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(voice.listenCalls, 2);
+    voice.say('reset view');
+    await tester.pumpAndSettle();
+    expect(commands.single, isA<VoiceResetView>());
+  });
+
+  testWidgets('a "Try saying" chip runs that command', (tester) async {
+    await open(tester);
+    await tester.tap(find.text('back to ship'));
+    await tester.pumpAndSettle();
+    expect(commands.single, isA<VoiceExitEngineRoom>());
+  });
+
+  testWidgets('typing: Send with nothing typed shows a hint and keeps the '
+      'sheet open', (tester) async {
+    await open(tester);
+    await tester.tap(find.bySemanticsLabel('Type a command'));
+    await tester.pump();
+    expect(find.byType(TextField), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Send'));
     await tester.pump();
     expect(find.textContaining('Say a command first'), findsOneWidget);
     expect(commands, isEmpty);
-    await close(tester);
+
+    await tester.enterText(find.byType(TextField), 'list findings');
+    await tester.tap(find.bySemanticsLabel('Send'));
+    await tester.pumpAndSettle();
+    expect(commands.single, isA<VoiceListFindings>());
   });
 
-  testWidgets('Delete discards and closes without running anything', (
+  testWidgets('Close discards and closes without running anything', (
     tester,
   ) async {
     await open(tester);
     voice.say('reset view', isFinal: false);
     await tester.pump();
-    await tester.tap(find.bySemanticsLabel('Delete and close'));
+    await tester.tap(find.bySemanticsLabel('Close'));
     await tester.pumpAndSettle();
     expect(find.byType(VoiceCommandSheet), findsNothing);
     expect(commands, isEmpty);
@@ -245,7 +256,7 @@ void main() {
     expect(commands.single, isA<VoiceResetView>());
   });
 
-  testWidgets('recognizer errors are shown and Resume is offered', (
+  testWidgets('recognizer errors are shown and the mic is offered again', (
     tester,
   ) async {
     await open(tester);
@@ -256,7 +267,45 @@ void main() {
       find.text("Didn't catch that. Tap the mic and try again."),
       findsOneWidget,
     );
-    expect(find.text('Resume'), findsOneWidget);
+    expect(find.bySemanticsLabel('Start listening'), findsOneWidget);
     await close(tester);
+  });
+
+  testWidgets('"Voice Control" design: status pill shows Ready / Listening',
+      (tester) async {
+    await open(tester);
+    expect(find.text('Voice Control'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('voice_status_pill')),
+        matching: find.text('Listening'),
+      ),
+      findsOneWidget,
+    );
+    voice.micClosed();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('voice_status_pill')),
+        matching: find.text('Ready'),
+      ),
+      findsOneWidget,
+    );
+    await close(tester);
+  });
+
+  testWidgets('the "wave" design still works: words, chips and the mic',
+      (tester) async {
+    VoiceCommandSheet.style = VoicePanelStyle.wave;
+    addTearDown(() => VoiceCommandSheet.style = VoicePanelStyle.control);
+    await open(tester);
+    expect(find.text('Voice Control'), findsNothing);
+    expect(find.bySemanticsLabel('Listening'), findsOneWidget);
+    voice.say('show main', isFinal: false);
+    await tester.pump();
+    expect(transcript(tester), 'show main');
+    await tester.tap(find.text('back to ship'));
+    await tester.pumpAndSettle();
+    expect(commands.single, isA<VoiceExitEngineRoom>());
   });
 }

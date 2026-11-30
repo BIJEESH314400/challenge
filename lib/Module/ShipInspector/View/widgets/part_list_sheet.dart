@@ -135,6 +135,10 @@ class _PartListSheetState extends State<PartListSheet> {
                   )
                 : ListView.builder(
                     controller: scrollController,
+                    // Last item stays above Android's navigation bar.
+                    padding: EdgeInsets.only(
+                      bottom: 8 + MediaQuery.viewPaddingOf(context).bottom,
+                    ),
                     itemCount: results.length,
                     itemBuilder: (context, i) {
                       final PartInfo p = results[i];

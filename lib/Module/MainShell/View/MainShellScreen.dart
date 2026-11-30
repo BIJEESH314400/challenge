@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/model/user_model.dart';
 import '../../../core/services/session_service.dart';
 import '../../../core/utils/dependencyInjection/api_service_launcher.dart';
+import '../../../widgets/exit_app_sheet.dart';
 import '../../Findings/View/FindingsReviewScreen.dart';
 import '../../Findings/bloc/findings_cubit.dart';
 import '../../History/View/HistoryScreen.dart';
@@ -96,9 +98,16 @@ class _ShellViewState extends State<_ShellView> {
         final bool fullScreen = active == MainTab.inspector;
 
         return PopScope(
-          canPop: active == MainTab.home,
-          onPopInvokedWithResult: (didPop, _) {
-            if (!didPop) context.read<MainShellCubit>().select(MainTab.home);
+          // Back: other tabs go to Home; on Home it asks before exiting.
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) async {
+            if (didPop) return;
+            if (active != MainTab.home) {
+              context.read<MainShellCubit>().select(MainTab.home);
+              return;
+            }
+            final bool? exit = await ExitAppSheet.show(context);
+            if (exit == true) await SystemNavigator.pop();
           },
           child: Scaffold(
             body: IndexedStack(
