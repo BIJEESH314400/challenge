@@ -577,7 +577,7 @@ void main() {
       expect(find.text('Sana Rao'), findsOneWidget);
       expect(find.text('Hendrik van der Berg'), findsOneWidget);
       expect(
-        find.text(AppDateFormat.dateTime(DateTime(2026, 11, 28, 10, 42))),
+        find.text(AppDateFormat.dayTime(DateTime(2026, 11, 28, 10, 42))),
         findsNWidgets(2),
       );
 
