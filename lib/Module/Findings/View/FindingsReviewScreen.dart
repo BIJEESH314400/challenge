@@ -9,25 +9,32 @@ import '../model/finding_record.dart';
 
 /// Supervisor-facing inbox of all findings with filters and resolve/reopen.
 class FindingsReviewScreen extends StatelessWidget {
-  const FindingsReviewScreen({super.key, this.cubit});
+  const FindingsReviewScreen({
+    super.key,
+    this.cubit,
+    this.title = 'Findings Review',
+  });
 
   final FindingsCubit? cubit;
+
+  /// App bar title ("Open Findings" when opened from the Home stats).
+  final String title;
 
   @override
   Widget build(BuildContext context) {
     if (cubit != null) {
       return BlocProvider.value(
         value: cubit!,
-        child: const _FindingsReviewView(),
+        child: _FindingsReviewView(title: title),
       );
     }
     final FindingsCubit? existing = _tryRead(context);
     if (existing != null) {
-      return const _FindingsReviewView();
+      return _FindingsReviewView(title: title);
     }
     return BlocProvider<FindingsCubit>(
       create: (_) => FindingsCubit()..load(),
-      child: const _FindingsReviewView(),
+      child: _FindingsReviewView(title: title),
     );
   }
 
@@ -41,13 +48,15 @@ class FindingsReviewScreen extends StatelessWidget {
 }
 
 class _FindingsReviewView extends StatelessWidget {
-  const _FindingsReviewView();
+  const _FindingsReviewView({required this.title});
+
+  final String title;
 
   @override
   Widget build(BuildContext context) {
     final FindingsCubit cubit = context.read<FindingsCubit>();
     return Scaffold(
-      appBar: AppBar(title: const Text('Findings Review')),
+      appBar: AppBar(title: Text(title)),
       body: BlocConsumer<FindingsCubit, FindingsState>(
         listenWhen: (p, c) =>
             c.errorMessage != null && c.errorMessage != p.errorMessage,

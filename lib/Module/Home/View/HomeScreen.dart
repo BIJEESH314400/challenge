@@ -3,10 +3,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../widgets/state_views.dart';
 import '../../../core/commonApiBloc/commonStateBloc.dart';
+import '../../Findings/View/FindingsReviewScreen.dart';
+import '../../Findings/bloc/findings_cubit.dart';
+import '../../Findings/model/finding_record.dart';
 import '../../MainShell/bloc/main_shell_cubit.dart';
 import '../bloc/home_cubit.dart';
 import '../model/dashboard_model.dart';
 import 'widgets/home_header.dart';
+import 'widgets/pending_parts_sheet.dart';
 import 'widgets/recent_inspection_tile.dart';
 import 'widgets/stats_row.dart';
 import 'widgets/vessel_card.dart';
@@ -88,6 +92,30 @@ class _DashboardContent extends StatelessWidget {
   final DashboardModel dashboard;
   final VoidCallback onOpenInspector;
 
+  /// "Open findings": every open finding, with resolve / reopen. Home's
+  /// numbers are refreshed on return (a finding may have been resolved).
+  static Future<void> _openFindings(BuildContext context) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BlocProvider<FindingsCubit>(
+          create: (_) => FindingsCubit()
+            ..setStatusFilter(FindingStatus.open)
+            ..load(),
+          child: const FindingsReviewScreen(title: 'Open Findings'),
+        ),
+      ),
+    );
+    if (context.mounted) context.read<HomeCubit>().refresh();
+  }
+
+  /// "Pending": parts whose latest inspection is Fail / Needs Attention.
+  static Future<void> _openPending(BuildContext context) async {
+    final bool? toHistory = await PendingPartsSheet.show(context);
+    if (toHistory == true && context.mounted) {
+      context.read<MainShellCubit>().select(MainTab.history);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
@@ -100,7 +128,13 @@ class _DashboardContent extends StatelessWidget {
       children: [
         VesselCard(vessel: dashboard.vessel, onOpen: onOpenInspector),
         const SizedBox(height: 12),
-        StatsRow(stats: dashboard.stats),
+        StatsRow(
+          stats: dashboard.stats,
+          onPartsInspected: () =>
+              context.read<MainShellCubit>().select(MainTab.history),
+          onOpenFindings: () => _openFindings(context),
+          onPending: () => _openPending(context),
+        ),
         const SizedBox(height: 24),
         Text(
           'Recent inspections',

@@ -6,9 +6,20 @@ import '../../model/dashboard_model.dart';
 
 /// Three stat cards: Parts inspected / Open findings / Pending.
 class StatsRow extends StatelessWidget {
-  const StatsRow({super.key, required this.stats});
+  const StatsRow({
+    super.key,
+    required this.stats,
+    this.onPartsInspected,
+    this.onOpenFindings,
+    this.onPending,
+  });
 
   final DashboardStats stats;
+
+  /// Tap handlers: each card opens the list behind its number.
+  final VoidCallback? onPartsInspected;
+  final VoidCallback? onOpenFindings;
+  final VoidCallback? onPending;
 
   @override
   Widget build(BuildContext context) {
@@ -18,20 +29,31 @@ class StatsRow extends StatelessWidget {
         children: [
           Expanded(
             child: _StatCard(
+              key: const Key('stat_parts_inspected'),
               label: 'Parts inspected',
               value: stats.partsInspected,
+              onTap: onPartsInspected,
             ),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: _StatCard(
+              key: const Key('stat_open_findings'),
               label: 'Open findings',
               value: stats.openFindings,
               showOpenPill: stats.openFindings > 0,
+              onTap: onOpenFindings,
             ),
           ),
           const SizedBox(width: 10),
-          Expanded(child: _StatCard(label: 'Pending', value: stats.pending)),
+          Expanded(
+            child: _StatCard(
+              key: const Key('stat_pending'),
+              label: 'Pending',
+              value: stats.pending,
+              onTap: onPending,
+            ),
+          ),
         ],
       ),
     );
@@ -40,30 +62,53 @@ class StatsRow extends StatelessWidget {
 
 class _StatCard extends StatelessWidget {
   const _StatCard({
+    super.key,
     required this.label,
     required this.value,
     this.showOpenPill = false,
+    this.onTap,
   });
 
   final String label;
   final int value;
   final bool showOpenPill;
 
+  /// Opens the list behind the number; null = not tappable.
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return Semantics(
       label: '$label: $value',
+      button: onTap != null,
       excludeSemantics: true,
       child: AppCard(
-        padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
+        onTap: onTap,
+        padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              label,
-              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                if (onTap != null)
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 16,
+                    color: scheme.onSurfaceVariant,
+                  ),
+              ],
             ),
             const SizedBox(height: 10),
             Row(

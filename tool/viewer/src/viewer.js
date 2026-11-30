@@ -11,6 +11,7 @@
  * Flutter -> JS:  window.viewer.select(members, label, category)
  *                 window.viewer.clearSelection()
  *                 window.viewer.resetView()
+ *                 window.viewer.setBadgeNames({node: "Friendly name"})
  *                 window.viewer.setBadges([{node, count}])
  *                 window.viewer.setLabels([{members, label, category}])
  *                 window.viewer.enterEngineRoom(url?)
@@ -651,6 +652,18 @@ function boxOfMembers(members) {
 }
 
 /** badges: [{ node, count }] - red open-findings counters over parts. */
+/** Friendly part names for the badges: { nodeName: "Gantry Crane 1" }. */
+let badgeNames = {};
+function setBadgeNames(map) {
+  badgeNames = map || {};
+}
+
+/**
+ * Open-findings badges: [{ node, count }]. Each badge is a small pill
+ * "Gantry Crane 1 · 1 open". They stay hidden in the overview and fade in
+ * only after zooming in (see badgeIsNear), so the whole-ship view isn't
+ * cluttered with unexplained numbers.
+ */
 function setBadges(list) {
   badgeLayer.innerHTML = '';
   badges = [];
@@ -658,12 +671,41 @@ function setBadges(list) {
     if (!active || !active.meshes.get(node) || !count) continue;
     const box = boxOfMembers([node]);
     const el = document.createElement('div');
-    el.className = 'badge';
-    el.textContent = String(count);
+    el.className = 'badge far';
+    const name = badgeNames[node];
+    if (name) {
+      const n = document.createElement('span');
+      n.className = 'bn';
+      n.textContent = name;
+      el.appendChild(n);
+    }
+    const c = document.createElement('span');
+    c.className = 'bc';
+    c.textContent = `${count} open`;
+    el.appendChild(c);
     badgeLayer.appendChild(el);
-    badges.push({ anchor: new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2), el });
+    const centre = box.getCenter(new THREE.Vector3());
+    badges.push({
+      node,
+      el,
+      anchor: new THREE.Vector3(centre.x, box.max.y, centre.z),
+    });
   }
   requestRender();
+}
+
+/**
+ * Badges show only when zoomed in: the camera is at 80 % or less of the
+ * starting (home) distance, e.g. after a pinch-zoom or selecting a part.
+ * The selected part's own badge stays hidden: its name label and the info
+ * sheet already show it.
+ */
+const BADGE_ZOOM = 0.8;
+function badgeIsNear(b) {
+  if (selection && selection.members.has(b.node)) return false;
+  if (!active || !active.home) return false;
+  const home = active.home.position.distanceTo(active.home.target);
+  return camera.position.distanceTo(controls.target) <= home * BADGE_ZOOM;
 }
 
 /**
@@ -719,7 +761,10 @@ function placeAt(el, anchor, offsetY = 0, below = false) {
 function updateOverlays() {
   if (selection && selection.label) placeAt(labelEl, selection.anchor, 12);
   if (hotspotAnchor && active && active.name === 'ship') placeAt(hotspotEl, hotspotAnchor, 16, true);
-  for (const b of badges) placeAt(b.el, b.anchor, 4);
+  for (const b of badges) {
+    b.el.classList.toggle('far', !badgeIsNear(b));
+    placeAt(b.el, b.anchor, 4);
+  }
   if (tags.length) placeTags();
 }
 
@@ -789,7 +834,7 @@ function iconFor(category) {
 
 // ------------------------------------------------------------------ public API
 window.viewer = {
-  select, clearSelection, resetView, setBadges, setLabels,
+  select, clearSelection, resetView, setBadges, setBadgeNames, setLabels,
   enterEngineRoom, exitEngineRoom,
   get scene() { return active ? active.name : null; },
 };

@@ -227,13 +227,20 @@ class InspectorBloc extends Bloc<InspectorEvent, InspectorState> {
       for (final PartInfo p in catalog.allParts)
         if (p.isEngineRoom == state.isEngineRoom) p.id: p.rawName,
     };
+    final Map<String, String> nameById = {
+      for (final PartInfo p in catalog.allParts) p.id: p.name,
+    };
     final Map<String, int> countsByNode = {};
+    final Map<String, String> namesByNode = {};
     for (final MapEntry<String, int> entry in counts.entries) {
       final String? raw = rawById[entry.key];
       if (raw != null && entry.value > 0) {
         countsByNode[raw] = entry.value;
+        namesByNode[raw] = nameById[entry.key] ?? raw;
       }
     }
+    // Names first, so each badge reads "Gantry Crane 1 · 1 open".
+    await _bridge.setBadgeNames(namesByNode);
     await _bridge.setBadges(countsByNode);
   }
 }

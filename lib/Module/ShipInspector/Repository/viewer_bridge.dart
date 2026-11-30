@@ -23,6 +23,11 @@ abstract class ViewerBridge {
   /// Red counters over parts: node name -> count (0 hides it).
   Future<void> setBadges(Map<String, int> countsByNode);
 
+  /// Friendly names shown on the badges ("Gantry Crane 1 · 1 open"):
+  /// node name -> part name. Call before [setBadges]. Default no-op for
+  /// simple test doubles.
+  Future<void> setBadgeNames(Map<String, String> namesByNode) async {}
+
   /// Floating name tags over [parts] (the engine room's 12 machines).
   /// An empty list removes them. Default no-op for simple test doubles.
   Future<void> setLabels(List<PartInfo> parts) async {}
@@ -99,6 +104,10 @@ class WebViewViewerBridge implements ViewerBridge {
             {'node': e.key, 'count': e.value},
         ],
       ]);
+
+  @override
+  Future<void> setBadgeNames(Map<String, String> namesByNode) =>
+      _call('setBadgeNames', [namesByNode]);
 
   @override
   Future<void> setLabels(List<PartInfo> parts) => _call('setLabels', [
