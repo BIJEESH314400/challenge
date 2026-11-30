@@ -1183,9 +1183,12 @@ void main() {
       );
       await settleAsyncIo(tester);
 
-      expect(find.text('Pass'), findsOneWidget);
-      expect(find.text('Needs Attention'), findsOneWidget);
-      expect(find.text('Fail'), findsOneWidget);
+      expect(find.byKey(const Key('history_status_pass')), findsOneWidget);
+      expect(
+        find.byKey(const Key('history_status_needsAttention')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('history_status_fail')), findsOneWidget);
       expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
       expect(find.byIcon(Icons.warning_rounded), findsOneWidget);
       expect(find.byIcon(Icons.cancel_rounded), findsOneWidget);
@@ -1228,14 +1231,13 @@ void main() {
       expect(find.byType(Image), findsOneWidget);
       expect(find.byIcon(Icons.broken_image_outlined), findsNothing);
       expect(find.text('Anchor Winch'), findsOneWidget);
-      expect(find.text('Forecastle • Mooring'), findsOneWidget);
       expect(find.text('Brake wear'), findsOneWidget);
-      expect(find.text('1/3 checks'), findsOneWidget);
-      expect(find.text('Elena Vance'), findsOneWidget);
+      expect(find.text('Elena Vance • 17:55'), findsOneWidget);
       expect(
-        find.text(AppDateFormat.dateTime(DateTime(2026, 11, 27, 17, 55))),
+        find.byKey(const Key('history_status_needsAttention')),
         findsOneWidget,
       );
+      expect(find.textContaining('27 NOV 2026'), findsOneWidget);
     });
 
     testWidgets(
@@ -1398,7 +1400,7 @@ void main() {
     });
 
     testWidgets(
-        'T2-F03-3: Empty checklist renders 0/0 checks on tile and omits Checklist section in detail sheet',
+        'T2-F03-3: Empty checklist renders the tile and omits Checklist section in detail sheet',
         (tester) async {
       await tester.runAsync(() async {
         ctx = await setupE2EDi();
@@ -1419,7 +1421,7 @@ void main() {
       );
       await settleAsyncIo(tester);
 
-      expect(find.text('0/0 checks'), findsOneWidget);
+      expect(find.text('Deck Valve'), findsOneWidget);
 
       await tester.tap(find.byType(HistoryTile));
       await tester.pumpAndSettle();
@@ -1473,8 +1475,10 @@ void main() {
       await settleAsyncIo(tester);
 
       expect(tester.takeException(), isNull);
-      expect(find.text('100/100 checks'), findsOneWidget);
-      expect(find.text('Needs Attention'), findsOneWidget);
+      expect(
+        find.byKey(const Key('history_status_needsAttention')),
+        findsOneWidget,
+      );
 
       await tester.binding.setSurfaceSize(const Size(320, 640));
       await pumpE2EApp(
@@ -1491,8 +1495,10 @@ void main() {
       await settleAsyncIo(tester);
 
       expect(tester.takeException(), isNull);
-      expect(find.text('100/100 checks'), findsOneWidget);
-      expect(find.text('Needs Attention'), findsOneWidget);
+      expect(
+        find.byKey(const Key('history_status_needsAttention')),
+        findsOneWidget,
+      );
 
       await tester.tap(find.byType(HistoryTile));
       await tester.pumpAndSettle();

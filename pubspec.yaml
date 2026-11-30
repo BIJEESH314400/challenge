@@ -1,5 +1,5 @@
 name: challenge
-description: "MarineInspect 3D - ship inspection app."
+description: "Inspectra Marine - 3D ship inspection app."
 publish_to: 'none'
 
 version: 1.0.0+1
@@ -27,7 +27,9 @@ dependencies:
 
   # 3D viewer (three.js runs inside a WebView)
   webview_flutter: ^4.10.0
-  speech_to_text: ^7.5.0
+#  speech_to_text: ^7.5.0
+  speech_to_text: ^7.4.0
+
   flutter_tts: ^4.2.5
 
 dev_dependencies:
@@ -43,6 +45,7 @@ flutter:
     - assets/data/
     - assets/models/
     - assets/web/
+    - assets/branding/
 
   fonts:
     - family: Poppins

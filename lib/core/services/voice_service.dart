@@ -5,7 +5,7 @@ import 'package:speech_to_text/speech_to_text.dart';
 class VoiceErrors {
   static const String permissionDenied =
       'Microphone permission was denied. Allow microphone access for '
-      'MarineInspect in Settings to use voice commands.';
+      'Inspectra Marine in Settings to use voice commands.';
   static const String unavailable =
       'Speech recognition is not available on this device.';
 

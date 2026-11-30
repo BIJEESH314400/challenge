@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Colour tokens for MarineInspect 3D.
+/// Colour tokens for Inspectra Marine.
 abstract final class AppColors {
   // Brand
   static const Color marinePrimary = Color(0xFF0A4866);

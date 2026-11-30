@@ -17,7 +17,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>MarineInspect 3D</string>
+	<string>Inspectra Marine</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -25,9 +25,9 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>MarineInspect uses the microphone for voice commands.</string>
+	<string>Inspectra Marine uses the microphone for voice commands.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>MarineInspect uses speech recognition to navigate the 3D inspector.</string>
+	<string>Inspectra Marine uses speech recognition to navigate the 3D inspector.</string>
 	<key>CFBundleName</key>
 	<string>challenge</string>
 	<key>CFBundlePackageType</key>

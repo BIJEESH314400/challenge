@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/config/config.dart';
 import '../../../../core/utils/appColor/appColor.dart';
 import '../../model/part_catalog.dart';
-import 'part_category_icon.dart';
 
 /// Bottom of the 3D view: vessel / selection card + mic button.
 class InspectorBottomBar extends StatelessWidget {
@@ -38,6 +37,9 @@ class InspectorBottomBar extends StatelessWidget {
   /// Open findings across all parts when no part is selected.
   final int totalOpenFindings;
 
+  /// Muted steel-blue for the monospace status line.
+  static const Color _subtitleColor = Color(0xFF7F9DB5);
+
   String get _title => title ?? Config.vesselName;
 
   String get _emptyHint => emptyHint ?? 'Tap a part to inspect it';
@@ -47,9 +49,9 @@ class InspectorBottomBar extends StatelessWidget {
     if (part != null) {
       if (openFindingsCount > 0) {
         final String noun = openFindingsCount == 1 ? 'Finding' : 'Findings';
-        return '$openFindingsCount Open $noun • ${part.name} selected';
+        return '$openFindingsCount Open $noun • ${part.name} Selected';
       }
-      return '${part.name} selected';
+      return '${part.name} Selected';
     }
     if (totalOpenFindings > 0) {
       final String noun = totalOpenFindings == 1 ? 'Finding' : 'Findings';
@@ -60,87 +62,73 @@ class InspectorBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final PartInfo? part = selected;
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Expanded(
           // Tap the card to reopen the selected part's info sheet.
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onOpenDetails,
-            child: AnimatedSize(
-            duration: const Duration(milliseconds: 200),
-            alignment: Alignment.bottomCenter,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
-              decoration: BoxDecoration(
-                color: AppColors.darkSurface.withValues(alpha: 0.92),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: part != null ? AppColors.cyanBright : AppColors.darkBorder,
+          child: Semantics(
+            button: onOpenDetails != null,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onOpenDetails,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 11,
                 ),
-              ),
-              child: Row(
-                children: [
-                  if (part != null) ...[
-                    Icon(partCategoryIcon(part.category),
-                        color: AppColors.cyanBright, size: 22),
-                    const SizedBox(width: 10),
+                decoration: BoxDecoration(
+                  color: AppColors.darkSurface.withValues(alpha: 0.94),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.darkBorder),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      _subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'monospace',
+                        fontFamilyFallback: ['RobotoMono', 'Courier'],
+                        fontSize: 11.5,
+                        letterSpacing: 0.2,
+                        color: _subtitleColor,
+                      ),
+                    ),
                   ],
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          _title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          _subtitle,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontFamily: 'monospace',
-                            fontSize: 11.5,
-                            color: AppColors.cyanBright,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (part != null)
-                    const Icon(Icons.expand_less_rounded,
-                        color: AppColors.cyanBright, semanticLabel: 'Details'),
-                  if (part != null)
-                    IconButton(
-                      tooltip: 'Clear selection',
-                      onPressed: onClearSelection,
-                      icon: const Icon(Icons.close_rounded,
-                          color: AppColors.darkTextMuted),
-                    ),
-                ],
+                ),
               ),
             ),
           ),
-          ),
         ),
-        const SizedBox(width: 12),
-        FloatingActionButton(
-          heroTag: 'inspector_mic',
-          tooltip: 'Voice commands',
-          backgroundColor: AppColors.cyanBright,
-          foregroundColor: AppColors.darkBackground,
-          onPressed: onMic,
-          child: const Icon(Icons.mic_rounded),
+        const SizedBox(width: 14),
+        // Round mic button.
+        SizedBox(
+          width: 56,
+          height: 56,
+          child: FloatingActionButton(
+            heroTag: 'inspector_mic',
+            tooltip: 'Voice commands',
+            shape: const CircleBorder(),
+            elevation: 2,
+            backgroundColor: AppColors.cyanAccent,
+            foregroundColor: AppColors.darkBackground,
+            onPressed: onMic,
+            child: const Icon(Icons.mic_rounded, size: 26),
+          ),
         ),
       ],
     );

@@ -2,7 +2,7 @@
 class Config {
   Config._();
 
-  static const String appName = 'MarineInspect 3D';
+  static const String appName = 'Inspectra Marine';
   static const String appSubtitle = 'Vessel & Engine Room Inspector';
   static const String appVersion = 'v1.0.0';
 
@@ -37,4 +37,5 @@ class Config {
   static const String keyToken = 'auth_token';
   static const String keyUser = 'auth_user';
   static const String keyThemeIsDark = 'app_theme_is_dark';
+  static const String keyVoiceFeedback = 'app_voice_feedback';
 }

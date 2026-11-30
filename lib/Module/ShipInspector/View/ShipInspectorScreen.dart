@@ -10,6 +10,7 @@ import '../../../core/config/config.dart';
 import '../../../core/network/results.dart';
 import '../../../core/services/session_service.dart';
 import '../../../core/services/local_asset_server.dart';
+import '../../../core/services/voice_feedback_setting.dart';
 import '../../../core/services/voice_service.dart';
 import '../../../core/utils/appColor/appColor.dart';
 import '../../../core/utils/dependencyInjection/api_service_launcher.dart';
@@ -614,5 +615,11 @@ class _FpsChip extends StatelessWidget {
 }
 
 /// Text-to-speech, if registered (absent in widget tests).
-SpeechOutput? _speechOutput() =>
-    getIt.isRegistered<SpeechOutput>() ? getIt<SpeechOutput>() : null;
+/// The app's voice, or null when "Voice feedback" is off in Profile.
+SpeechOutput? _speechOutput() {
+  if (getIt.isRegistered<VoiceFeedbackSetting>() &&
+      !getIt<VoiceFeedbackSetting>().enabled) {
+    return null;
+  }
+  return getIt.isRegistered<SpeechOutput>() ? getIt<SpeechOutput>() : null;
+}

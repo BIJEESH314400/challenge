@@ -588,10 +588,14 @@ void main() {
       });
       await tester.pumpAndSettle();
 
-      // Status chips + accessible icons
-      expect(find.text('Pass'), findsOneWidget);
-      expect(find.text('Needs Attention'), findsOneWidget);
-      expect(find.text('Fail'), findsOneWidget);
+      // Status icons on the cards (+ filter pills above the list)
+      expect(find.byKey(const Key('history_status_pass')), findsOneWidget);
+      expect(
+        find.byKey(const Key('history_status_needsAttention')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('history_status_fail')), findsOneWidget);
+      expect(find.text('Needs Attention'), findsOneWidget); // filter pill
       expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
       expect(find.byIcon(Icons.warning_rounded), findsOneWidget);
       expect(find.byIcon(Icons.cancel_rounded), findsOneWidget);
@@ -604,27 +608,22 @@ void main() {
       expect(find.text('Surface rust near brake drum'), findsOneWidget);
       expect(find.text('   '), findsNothing);
 
-      // Checklist summaries & inspectors
-      expect(find.text('0/2 checks'), findsOneWidget);
-      expect(find.text('1/3 checks'), findsOneWidget);
-      expect(find.text('2/2 checks'), findsOneWidget);
-      expect(find.text('Vikram Nair'), findsOneWidget);
-      expect(find.text('Elena Vance'), findsOneWidget);
-      expect(find.text('Arjun Menon'), findsOneWidget);
+      // Inspector + time on each card
+      expect(find.text('Vikram Nair • 17:55'), findsOneWidget);
+      expect(find.text('Elena Vance • 14:20'), findsOneWidget);
+      expect(find.text('Arjun Menon • 08:05'), findsOneWidget);
 
-      // Formatted timestamps
-      expect(
-        find.text(AppDateFormat.dateTime(rFail.createdAt)),
-        findsOneWidget,
-      );
-      expect(
-        find.text(AppDateFormat.dateTime(rAttention.createdAt)),
-        findsOneWidget,
-      );
-      expect(
-        find.text(AppDateFormat.dateTime(rPass.createdAt)),
-        findsOneWidget,
-      );
+      // Day group headers ("TODAY • ..." / "YESTERDAY • ..." when recent)
+      for (final DateTime d in [
+        rFail.createdAt,
+        rAttention.createdAt,
+        rPass.createdAt,
+      ]) {
+        expect(
+          find.textContaining(AppDateFormat.date(d).toUpperCase()),
+          findsOneWidget,
+        );
+      }
 
       // Photo thumbnails: 2 Image.file widgets (one valid, one missing -> 1 fallback icon)
       expect(find.byType(Image), findsNWidgets(2));
@@ -750,8 +749,14 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('100/100 checks'), findsOneWidget);
-      expect(find.text('Needs Attention'), findsOneWidget);
+      expect(
+        find.text('Commander Subramanian Krishnan • 17:55'),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('history_status_needsAttention')),
+        findsOneWidget,
+      );
       expect(find.byType(Image), findsNothing);
 
       // 320x640 at 1.5x textScaler (tile + detail modal sheet)
@@ -769,8 +774,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('100/100 checks'), findsOneWidget);
-      expect(find.text('Needs Attention'), findsOneWidget);
+      expect(
+        find.byKey(const Key('history_status_needsAttention')),
+        findsOneWidget,
+      );
 
       await tester.tap(find.byType(HistoryTile));
       await tester.pumpAndSettle();

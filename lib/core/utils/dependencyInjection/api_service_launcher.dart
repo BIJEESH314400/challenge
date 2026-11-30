@@ -16,6 +16,7 @@ import '../../database/app_database.dart';
 import '../../services/local_asset_server.dart';
 import '../../services/photo_service.dart';
 import '../../services/secure_storage_service.dart';
+import '../../services/voice_feedback_setting.dart';
 import '../../services/voice_service.dart';
 
 final GetIt getIt = GetIt.instance;
@@ -37,6 +38,9 @@ void APIServiceLauncher() {
   getIt.registerLazySingleton<PhotoService>(() => PhotoService());
   getIt.registerLazySingleton<VoiceService>(() => SpeechToTextVoiceService());
   getIt.registerLazySingleton<SpeechOutput>(() => FlutterTtsSpeechOutput());
+  getIt.registerLazySingleton<VoiceFeedbackSetting>(
+    () => VoiceFeedbackSetting(getIt<SecureStorageService>()),
+  );
 
   /// 2. API service + response handler.
   /// To use a real backend, register an HTTP implementation of

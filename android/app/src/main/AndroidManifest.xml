@@ -4,7 +4,7 @@
     <!-- Voice commands -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <application
-        android:label="MarineInspect 3D"
+        android:label="Inspectra Marine"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:networkSecurityConfig="@xml/network_security_config">

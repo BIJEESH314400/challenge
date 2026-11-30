@@ -107,7 +107,16 @@ class _ShellViewState extends State<_ShellView> {
             ),
             bottomNavigationBar: fullScreen
                 ? null
-                : NavigationBar(
+                // Thin line separating the bar from the screen content.
+                : DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border(
+                        top: BorderSide(
+                          color: Theme.of(context).colorScheme.outline,
+                        ),
+                      ),
+                    ),
+                    child: NavigationBar(
                     selectedIndex: tabs.indexOf(active),
                     onDestinationSelected: (i) =>
                         context.read<MainShellCubit>().select(tabs[i]),
@@ -139,6 +148,7 @@ class _ShellViewState extends State<_ShellView> {
                         label: 'Profile',
                       ),
                     ],
+                  ),
                   ),
           ),
         );

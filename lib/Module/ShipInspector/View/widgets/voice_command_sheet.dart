@@ -325,40 +325,37 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            _dictating
-                ? 'New finding · ${widget.selectedPartName}'
-                : 'Voice command',
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-              color: scheme.onSurface,
-            ),
-          ),
-          const SizedBox(height: 10),
-
-          // What was heard (or the status while nothing is heard yet).
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
-            child: Text(
-              transcript.isEmpty ? _placeholder : transcript,
-              key: const Key('voice_transcript'),
-              style: TextStyle(
-                fontSize: transcript.isEmpty ? 14 : 16,
-                fontWeight: transcript.isEmpty
-                    ? FontWeight.w400
-                    : FontWeight.w600,
-                color: transcript.isEmpty
-                    ? scheme.onSurfaceVariant
-                    : scheme.onSurface,
+          // Header: mode, and the Type / Speak switch.
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _dictating
+                      ? 'New finding · ${widget.selectedPartName}'
+                      : 'Voice command',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
+                ),
               ),
-            ),
+              if (_available)
+                TextButton.icon(
+                  onPressed: () => setState(() => _typing = !_typing),
+                  icon: Icon(
+                    _typing
+                        ? Icons.mic_none_rounded
+                        : Icons.keyboard_alt_outlined,
+                    size: 18,
+                  ),
+                  label: Text(_typing ? 'Speak' : 'Type'),
+                ),
+            ],
           ),
-          if (_error != null) ...[
-            const SizedBox(height: 6),
-            Text(_error!, style: const TextStyle(color: AppColors.fail)),
-          ],
-          const SizedBox(height: 12),
+          const SizedBox(height: 6),
 
           if (_typing)
             _TypeBar(
@@ -377,35 +374,167 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
               onSend: _send,
             ),
 
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
+          const SizedBox(height: 18),
+
+          // Status, and what was heard ("show main engine").
+          if (transcript.isEmpty)
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Center(
                 child: Text(
-                  _dictating
-                      ? 'e.g. "high severity, oil leak at the fuel pump flange"'
-                      : 'Try: "show main engine", "list findings", "add finding", '
-                            '"reset view", "back to ship"',
+                  _placeholder,
+                  key: const Key('voice_transcript'),
+                  textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 11.5,
-                    color: scheme.onSurfaceVariant,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
                   ),
                 ),
               ),
-              if (_available)
-                TextButton.icon(
-                  onPressed: () => setState(() => _typing = !_typing),
-                  icon: Icon(
-                    _typing
-                        ? Icons.mic_none_rounded
-                        : Icons.keyboard_alt_outlined,
-                    size: 18,
+            )
+          else ...[
+            Text(
+              _statusTitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('"', style: _heardStyle(scheme)),
+                Flexible(
+                  child: Text(
+                    transcript,
+                    key: const Key('voice_transcript'),
+                    textAlign: TextAlign.center,
+                    style: _heardStyle(scheme),
                   ),
-                  label: Text(_typing ? 'Speak' : 'Type'),
                 ),
-            ],
+                Text('"', style: _heardStyle(scheme)),
+              ],
+            ),
+          ],
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _error!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13, color: AppColors.fail),
+            ),
+          ],
+
+          const SizedBox(height: 18),
+          Text(
+            _dictating ? 'Example' : 'Try saying',
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: scheme.onSurfaceVariant,
+            ),
           ),
+          const SizedBox(height: 6),
+          if (_dictating)
+            Text(
+              '"high severity, oil leak at the fuel pump flange"',
+              style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+            )
+          else
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final String s in _suggestions)
+                  _SuggestionChip(
+                    label: s,
+                    onTap: () => _runSuggestion(s),
+                  ),
+              ],
+            ),
         ],
+      ),
+    );
+  }
+
+  static const List<String> _suggestions = <String>[
+    'show main engine',
+    'list findings',
+    'add finding',
+    'reset view',
+    'back to ship',
+  ];
+
+  /// Heading above what was heard.
+  String get _statusTitle {
+    if (_listening) return 'Listening…';
+    if (_paused) return 'Paused';
+    return 'Heard';
+  }
+
+  TextStyle _heardStyle(ColorScheme scheme) => TextStyle(
+        fontSize: 17,
+        fontWeight: FontWeight.w600,
+        color: Theme.of(context).brightness == Brightness.dark
+            ? AppColors.cyanBright
+            : scheme.primary,
+      );
+
+  /// Tapping a "Try saying" chip runs that command, like saying it.
+  void _runSuggestion(String command) {
+    if (_dispatched) return;
+    _session++; // ignore anything the recognizer still reports
+    _service?.stop();
+    setState(() {
+      _error = null;
+      _committed = '';
+      _live = '';
+    });
+    _dispatch(command);
+  }
+}
+
+/// Rounded "Try saying" chip (48 dp touch target).
+class _SuggestionChip extends StatelessWidget {
+  const _SuggestionChip({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      label: 'Run "$label"',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const StadiumBorder(),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Container(
+            height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            alignment: Alignment.center,
+            decoration: ShapeDecoration(
+              color: scheme.outline.withValues(alpha: 0.35),
+              shape: StadiumBorder(side: BorderSide(color: scheme.outline)),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: scheme.onSurface,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

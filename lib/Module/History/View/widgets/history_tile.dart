@@ -8,10 +8,12 @@ import '../../../../core/model/inspection_status.dart';
 import '../../../../core/utils/appColor/appColor.dart';
 import '../../../../core/utils/date_format.dart';
 import '../../../PartRecord/model/inspection_record_model.dart';
+import '../../../ShipInspector/View/widgets/part_category_icon.dart';
 
-/// Card displaying one saved [InspectionRecord] in the History list.
-/// Tapping opens a read-only detail bottom sheet with full note, photo,
-/// and checklist breakdown.
+/// Card for one saved [InspectionRecord] in the History list:
+/// photo (or part icon), part name + status icon, note, inspector and time.
+/// Tapping opens a read-only detail sheet with the full note, photo and
+/// checklist.
 class HistoryTile extends StatelessWidget {
   const HistoryTile({super.key, required this.record});
 
@@ -27,56 +29,64 @@ class HistoryTile extends StatelessWidget {
 
     return AppCard(
       onTap: () => _showDetailSheet(context),
-      child: Column(
+      padding: const EdgeInsets.all(12),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _TileHeader(record: record),
-          if (hasPhoto || trimmedNote.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Row(
+          if (hasPhoto)
+            _PhotoThumbnail(path: trimmedPhotoPath)
+          else
+            _ThumbnailPlaceholder(category: record.partCategory),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (hasPhoto) _PhotoThumbnail(path: trimmedPhotoPath),
-                if (hasPhoto && trimmedNote.isNotEmpty)
-                  const SizedBox(width: 12),
-                if (trimmedNote.isNotEmpty)
-                  Expanded(
-                    child: Text(
-                      trimmedNote,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: scheme.onSurface,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        record.partName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          color: scheme.onSurface,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 8),
+                    _StatusIcon(status: record.status),
+                  ],
+                ),
+                if (trimmedNote.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    trimmedNote,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
+                ],
+                const SizedBox(height: 5),
+                Text(
+                  '${record.inspectorName} • ${AppDateFormat.time(record.createdAt)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'monospace',
+                    fontFamilyFallback: const ['RobotoMono', 'Courier'],
+                    fontSize: 11.5,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
               ],
             ),
-          ],
-          const SizedBox(height: 10),
-          Divider(height: 1, color: scheme.outline.withValues(alpha: 0.5)),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 10,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              _MetaItem(
-                icon: Icons.checklist_rounded,
-                label: '${record.checkedCount}/${record.checklist.length} checks',
-              ),
-              _MetaItem(
-                icon: Icons.person_outline_rounded,
-                label: record.inspectorName,
-              ),
-              Text(
-                AppDateFormat.dateTime(record.createdAt),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-              ),
-            ],
           ),
         ],
       ),
@@ -90,6 +100,51 @@ class HistoryTile extends StatelessWidget {
       useSafeArea: true,
       showDragHandle: true,
       builder: (_) => _HistoryDetailSheet(record: record),
+    );
+  }
+}
+
+/// Status as a coloured icon (label for screen readers).
+class _StatusIcon extends StatelessWidget {
+  const _StatusIcon({required this.status});
+
+  final InspectionStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: status.label,
+      child: Icon(
+        status.icon,
+        key: Key('history_status_${status.name}'),
+        size: 20,
+        color: status.color,
+      ),
+    );
+  }
+}
+
+/// Shown instead of a photo: the part's category icon.
+class _ThumbnailPlaceholder extends StatelessWidget {
+  const _ThumbnailPlaceholder({required this.category});
+
+  final String category;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: 52,
+      height: 52,
+      decoration: BoxDecoration(
+        color: scheme.outline.withValues(alpha: 0.25),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Icon(
+        partCategoryIcon(category),
+        size: 24,
+        color: scheme.onSurfaceVariant,
+      ),
     );
   }
 }
@@ -172,33 +227,6 @@ class _TileHeader extends StatelessWidget {
   }
 }
 
-class _MetaItem extends StatelessWidget {
-  const _MetaItem({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color color = Theme.of(context).colorScheme.onSurfaceVariant;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 15, color: color),
-        const SizedBox(width: 4),
-        Flexible(
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12, color: color),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _StatusChip extends StatelessWidget {
   const _StatusChip({required this.status});
 
@@ -250,13 +278,13 @@ class _PhotoThumbnail extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(8),
       child: Container(
-        width: 64,
-        height: 64,
+        width: 52,
+        height: 52,
         color: scheme.outline.withValues(alpha: 0.25),
         child: Image.file(
           File(path),
-          width: 64,
-          height: 64,
+          width: 52,
+          height: 52,
           fit: BoxFit.cover,
           cacheWidth: 300,
           errorBuilder: (_, _, _) => Icon(

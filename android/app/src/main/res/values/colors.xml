@@ -2,4 +2,6 @@
 <resources>
     <!-- Same blue as the Flutter splash, so there is no white flash on launch -->
     <color name="splash_background">#0E4A6A</color>
+    <!-- App icon background (Android 8+ adaptive icon) -->
+    <color name="ic_launcher_background">#022A4D</color>
 </resources>

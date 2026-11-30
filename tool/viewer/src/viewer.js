@@ -1,5 +1,5 @@
 /**
- * MarineInspect 3D viewer (runs inside a Flutter WebView).
+ * Inspectra Marine viewer (runs inside a Flutter WebView).
  *
  * Built with esbuild into assets/web/viewer.js (one file, no network needed).
  *
@@ -253,15 +253,44 @@ function jumpTo(view) {
 
 const errorText = (err) => (err && err.message ? err.message : String(err));
 
-// First scene: shown as soon as it's loaded, with download progress.
+/**
+ * Resolves once the active scene is really on screen. A loaded model is not
+ * visible yet: the GPU still has to compile its shaders and upload its
+ * textures, which takes seconds on slow phones. Doing that here, behind the
+ * Flutter loading overlay ("Preparing 3D view"), means the controls and the
+ * mic never appear over an empty view.
+ */
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
+async function firstFrame() {
+  try {
+    if (renderer.compileAsync) await renderer.compileAsync(scene, camera);
+  } catch (_) { /* fall back to compiling during the render below */ }
+  await nextFrame();
+  renderer.render(scene, camera); // compiles anything left, uploads textures
+  updateOverlays();
+  // One more frame so the picture has actually been shown.
+  await nextFrame();
+  await nextFrame();
+}
+
+// First scene: the app is told "loaded" only once it has been drawn.
 loadScene(START_SCENE, true).then(
-  (rec) => {
+  async (rec) => {
     activate(rec);
     if (rec.name === 'ship') placeHotspot();
     jumpTo(rec.home);
+    send('progress', { value: 1, phase: 'preparing' });
+    try {
+      await firstFrame();
+    } catch (_) { /* never block "loaded": the render loop draws it anyway */ }
+    requestRender();
     send('loaded', { nodes: rec.meshes.size, triangles: rec.triangles, quality: QUALITY, scene: rec.name });
-    // Warm the engine room in the background so the hotspot opens instantly.
-    if (rec.name === 'ship') loadScene('engineRoom', false).catch(() => {});
+    // Warm the engine room in the background so the hotspot opens
+    // instantly, but only after the ship is on screen and has had a moment
+    // to settle, so the two don't compete for the phone's CPU and GPU.
+    if (rec.name === 'ship') {
+      setTimeout(() => loadScene('engineRoom', false).catch(() => {}), 1500);
+    }
   },
   (err) => send('error', { message: 'Could not load the 3D model: ' + errorText(err) }),
 );

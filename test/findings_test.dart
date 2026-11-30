@@ -883,9 +883,9 @@ void main() {
         ),
       );
 
-      expect(find.text('2 Open Findings • Gantry Crane 1 selected'),
+      expect(find.text('2 Open Findings • Gantry Crane 1 Selected'),
           findsOneWidget);
-      expect(find.text('1 Open Finding • Port Anchor Windlass selected'),
+      expect(find.text('1 Open Finding • Port Anchor Windlass Selected'),
           findsOneWidget);
       expect(find.text('4 Open Findings • Tap a part to inspect'),
           findsOneWidget);

@@ -34,12 +34,16 @@ class EvidencePhotoCard extends StatelessWidget {
             children: [
               Text(
                 'Evidence Photo',
-                style: TextStyle(fontWeight: FontWeight.w600, color: scheme.onSurface),
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurface,
+                ),
               ),
               const Spacer(),
               Text(
                 photoPath == null ? 'Optional' : '1 attached',
-                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
               ),
             ],
           ),
@@ -54,7 +58,7 @@ class EvidencePhotoCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     SizedBox(
-                      height: 44,
+                      height: 48,
                       child: FilledButton.tonalIcon(
                         key: const Key('take_photo_button'),
                         onPressed: busy ? null : () => onPick(PhotoSource.camera),
@@ -65,15 +69,17 @@ class EvidencePhotoCard extends StatelessWidget {
                           foregroundColor:
                               isDark ? Colors.white : AppColors.marinePrimary,
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(6)),
+                              borderRadius: BorderRadius.circular(8)),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          textStyle: _buttonText,
                         ),
                         icon: const Icon(Icons.photo_camera_outlined, size: 18),
-                        label: const Text('Take photo'),
+                        label: const _OneLine('Take photo'),
                       ),
                     ),
                     const SizedBox(height: 8),
                     SizedBox(
-                      height: 44,
+                      height: 48,
                       child: OutlinedButton.icon(
                         key: const Key('gallery_button'),
                         onPressed: busy ? null : () => onPick(PhotoSource.gallery),
@@ -81,10 +87,12 @@ class EvidencePhotoCard extends StatelessWidget {
                           foregroundColor: scheme.onSurface,
                           side: BorderSide(color: scheme.outline),
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(6)),
+                              borderRadius: BorderRadius.circular(8)),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          textStyle: _buttonText,
                         ),
                         icon: const Icon(Icons.photo_library_outlined, size: 18),
-                        label: const Text('Choose from gallery'),
+                        label: const _OneLine('From gallery'),
                       ),
                     ),
                   ],
@@ -156,6 +164,23 @@ class _Thumbnail extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+const TextStyle _buttonText = TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
+
+/// Button label that stays on one line: shrinks slightly instead of wrapping.
+class _OneLine extends StatelessWidget {
+  const _OneLine(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(text, maxLines: 1, softWrap: false),
     );
   }
 }

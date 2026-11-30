@@ -185,7 +185,14 @@ class _AddFindingDialogState extends State<AddFindingDialog> {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final List<PartInfo> parts = widget.availableParts ?? const [];
 
-    return Dialog(
+    return MediaQuery(
+      // Respect the phone's font size, but cap it so the dialog never
+      // wraps buttons or overflows on very large settings.
+      data: MediaQuery.of(context).copyWith(
+        textScaler: MediaQuery.textScalerOf(context)
+            .clamp(minScaleFactor: 0.9, maxScaleFactor: 1.15),
+      ),
+      child: Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: ConstrainedBox(
@@ -244,7 +251,7 @@ class _AddFindingDialogState extends State<AddFindingDialog> {
                                 Text(
                                   widget.part!.name,
                                   style: TextStyle(
-                                    fontSize: 14,
+                                    fontSize: 15,
                                     fontWeight: FontWeight.w600,
                                     color: scheme.onSurface,
                                   ),
@@ -253,7 +260,8 @@ class _AddFindingDialogState extends State<AddFindingDialog> {
                                 Text(
                                   '${widget.part!.assembly} • ${widget.part!.rawName}',
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 12.5,
+                                    height: 1.35,
                                     color: scheme.onSurfaceVariant,
                                   ),
                                 ),
@@ -292,42 +300,41 @@ class _AddFindingDialogState extends State<AddFindingDialog> {
                         const SizedBox(height: 16),
                         Text(
                           'Severity',
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: scheme.onSurface,
-                          ),
+                          style: _sectionLabel(scheme),
                         ),
                         const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final FindingSeverity s
-                                in FindingSeverity.values)
-                              ChoiceChip(
-                                key: Key('severity_${s.apiValue}'),
-                                selected: _severity == s,
-                                onSelected: _submitting
-                                    ? null
-                                    : (_) => setState(() => _severity = s),
-                                avatar: Icon(
-                                  s.icon,
-                                  size: 16,
-                                  color: _severity == s
-                                      ? (isDark ? Colors.white : s.color)
-                                      : s.color,
+                        // 2 x 2 grid of equal-width options. The selected
+                        // one is shown by its colour fill + border + bold
+                        // text (no checkmark drawn over the icon).
+                        for (int row = 0;
+                            row < FindingSeverity.values.length;
+                            row += 2) ...[
+                          if (row > 0) const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              for (int i = row;
+                                  i < row + 2 &&
+                                      i < FindingSeverity.values.length;
+                                  i++) ...[
+                                if (i > row) const SizedBox(width: 8),
+                                Expanded(
+                                  child: _SeverityOption(
+                                    severity: FindingSeverity.values[i],
+                                    selected:
+                                        _severity == FindingSeverity.values[i],
+                                    isDark: isDark,
+                                    onTap: _submitting
+                                        ? null
+                                        : () => setState(
+                                              () => _severity =
+                                                  FindingSeverity.values[i],
+                                            ),
+                                  ),
                                 ),
-                                label: Text(s.label),
-                                selectedColor: s.color.withValues(alpha: 0.2),
-                                side: BorderSide(
-                                  color: _severity == s
-                                      ? s.color
-                                      : scheme.outline,
-                                ),
-                              ),
-                          ],
-                        ),
+                              ],
+                            ],
+                          ),
+                        ],
 
                         const SizedBox(height: 16),
                         EvidencePhotoCard(
@@ -342,11 +349,7 @@ class _AddFindingDialogState extends State<AddFindingDialog> {
                         const SizedBox(height: 16),
                         Text(
                           'Description',
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: scheme.onSurface,
-                          ),
+                          style: _sectionLabel(scheme),
                         ),
                         const SizedBox(height: 8),
                         TextFormField(
@@ -357,9 +360,11 @@ class _AddFindingDialogState extends State<AddFindingDialog> {
                           maxLines: 5,
                           maxLength: 500,
                           textCapitalization: TextCapitalization.sentences,
+                          style: const TextStyle(fontSize: 14, height: 1.4),
                           decoration: const InputDecoration(
                             hintText:
                                 'Describe the defect, severity, or required action…',
+                            hintStyle: TextStyle(fontSize: 13.5, height: 1.4),
                           ),
                           validator: (String? value) {
                             if (value == null || value.trim().isEmpty) {
@@ -397,7 +402,7 @@ class _AddFindingDialogState extends State<AddFindingDialog> {
                                   child: Text(
                                     _errorMessage!,
                                     style: TextStyle(
-                                      fontSize: 12.5,
+                                      fontSize: 13,
                                       color: scheme.onSurface,
                                     ),
                                   ),
@@ -422,7 +427,8 @@ class _AddFindingDialogState extends State<AddFindingDialog> {
                           onPressed: _submitting
                               ? null
                               : () => Navigator.of(context).pop(),
-                          child: const Text('Cancel'),
+                          style: _actionStyle,
+                          child: const _OneLine('Cancel'),
                         ),
                       ),
                     ),
@@ -433,6 +439,7 @@ class _AddFindingDialogState extends State<AddFindingDialog> {
                         child: FilledButton(
                           key: const Key('submit_finding_button'),
                           onPressed: _submitting ? null : _submit,
+                          style: _actionStyle,
                           child: _submitting
                               ? SizedBox(
                                   width: 20,
@@ -442,7 +449,7 @@ class _AddFindingDialogState extends State<AddFindingDialog> {
                                     color: scheme.onPrimary,
                                   ),
                                 )
-                              : const Text('Save Finding'),
+                              : const _OneLine('Save Finding'),
                         ),
                       ),
                     ),
@@ -453,6 +460,111 @@ class _AddFindingDialogState extends State<AddFindingDialog> {
           ),
         ),
       ),
+      ),
+    );
+  }
+
+  /// "Severity", "Description" section headings.
+  static TextStyle _sectionLabel(ColorScheme scheme) => TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: scheme.onSurface,
+      );
+}
+
+
+/// One severity choice: icon + label in a 48 dp high rounded box.
+class _SeverityOption extends StatelessWidget {
+  const _SeverityOption({
+    required this.severity,
+    required this.selected,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  final FindingSeverity severity;
+  final bool selected;
+  final bool isDark;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final Color color = severity.color;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '${severity.label} severity',
+      excludeSemantics: true,
+      child: Material(
+        color: selected
+            ? color.withValues(alpha: isDark ? 0.28 : 0.14)
+            : scheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(
+            color: selected ? color : scheme.outlineVariant,
+            width: selected ? 1.6 : 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: Key('severity_${severity.apiValue}'),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(severity.icon, size: 18, color: color),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      severity.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight:
+                            selected ? FontWeight.w700 : FontWeight.w500,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Cancel / Save: same padding and text size, label on one line.
+final ButtonStyle _actionStyle = ButtonStyle(
+  padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 12)),
+  textStyle: const WidgetStatePropertyAll(
+    TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+  ),
+  shape: WidgetStatePropertyAll(
+    RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+  ),
+);
+
+/// Button label that stays on one line: shrinks slightly instead of wrapping.
+class _OneLine extends StatelessWidget {
+  const _OneLine(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(text, maxLines: 1, softWrap: false),
     );
   }
 }
