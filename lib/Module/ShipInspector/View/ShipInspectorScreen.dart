@@ -384,8 +384,10 @@ class _InspectorView extends StatelessWidget {
         listeners: [
           // A new part was selected (tap or part list): open its info sheet.
           BlocListener<InspectorBloc, InspectorState>(
+            // Every selection opens the sheet, including tapping the part
+            // that is already highlighted (sheetRequests always increases).
             listenWhen: (p, c) =>
-                c.selected != null && c.selected?.id != p.selected?.id,
+                c.selected != null && c.sheetRequests != p.sheetRequests,
             listener: (context, state) =>
                 _openInfoSheet(context, state.selected!),
           ),

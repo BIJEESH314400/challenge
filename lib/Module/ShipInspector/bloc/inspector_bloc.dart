@@ -137,7 +137,9 @@ class InspectorBloc extends Bloc<InspectorEvent, InspectorState> {
       );
       return;
     }
-    emit(state.copyWith(selected: part));
+    // Selecting the part that is already selected still counts: its info
+    // sheet opens again (and the camera re-frames it).
+    emit(state.copyWith(selected: part, sheetRequests: state.sheetRequests + 1));
     await _bridge.select(part.members, part.name, category: part.category);
   }
 

@@ -43,6 +43,12 @@ class InspectorState extends Equatable {
   /// Why the last scene switch failed (shown once as a snackbar).
   final String? sceneError;
 
+  /// Increases every time a part is selected (tap, part list, voice, a
+  /// floating tag), including the part that is ALREADY selected. The screen
+  /// opens the info sheet whenever it changes, so tapping the highlighted
+  /// part again reopens its sheet.
+  final int sheetRequests;
+
   const InspectorState({
     this.status = InspectorStatus.loading,
     this.progress = 0,
@@ -57,6 +63,7 @@ class InspectorState extends Equatable {
     this.switchingScene = false,
     this.pendingSelection,
     this.sceneError,
+    this.sheetRequests = 0,
   });
 
   bool get isReady => status == InspectorStatus.ready;
@@ -86,6 +93,7 @@ class InspectorState extends Equatable {
     bool clearPending = false,
     String? sceneError,
     bool clearSceneError = false,
+    int? sheetRequests,
   }) {
     return InspectorState(
       status: status ?? this.status,
@@ -103,6 +111,7 @@ class InspectorState extends Equatable {
       pendingSelection:
           clearPending ? null : (pendingSelection ?? this.pendingSelection),
       sceneError: clearSceneError ? null : (sceneError ?? this.sceneError),
+      sheetRequests: sheetRequests ?? this.sheetRequests,
     );
   }
 
@@ -121,5 +130,6 @@ class InspectorState extends Equatable {
         switchingScene,
         pendingSelection,
         sceneError,
+        sheetRequests,
       ];
 }

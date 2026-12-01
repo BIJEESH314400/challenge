@@ -142,6 +142,21 @@ void main() {
     expect(bridge.calls.last, 'reset');
   });
 
+  test('tapping the already-selected part asks for its sheet again', () async {
+    fromViewer('{"type":"loaded","nodes":1,"triangles":1}');
+    fromViewer('{"type":"partTapped","node":"Red_Door_069"}');
+    await _settle();
+    final PartInfo? first = bloc.state.selected;
+    final int requests = bloc.state.sheetRequests;
+    expect(first, isNotNull);
+
+    // User closed the sheet (selection kept) and taps the same container.
+    fromViewer('{"type":"partTapped","node":"Red_Container034"}');
+    await _settle();
+    expect(bloc.state.selected?.id, first!.id);      // same container
+    expect(bloc.state.sheetRequests, requests + 1);  // sheet opens again
+  });
+
   test('picking from the part list zooms like a tap', () async {
     final part = bloc.state.catalog!.search('propeller').single;
     bloc.add(PartSelected(part));
