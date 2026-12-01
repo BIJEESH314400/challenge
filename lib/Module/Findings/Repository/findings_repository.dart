@@ -25,6 +25,18 @@ class FindingsRepository {
 
   Future<APIResult<void>>? _inFlightSeed;
 
+  /// True once the sample findings are in the database (this app run).
+  bool _seeded = false;
+
+  /// Every read makes sure the sample findings are loaded first. Before,
+  /// only the 3D Inspector seeded them, so on a fresh install Home showed
+  /// "0 open findings" until the ship had been opened, then suddenly 4.
+  /// A failed seed never blocks the read; it is retried next time.
+  Future<void> _ensureSeeded() async {
+    if (_seeded) return;
+    await seedIfNeeded();
+  }
+
   /// Seeds sample findings idempotently from [sampleFindingsAsset].
   /// Concurrent calls coalesce on the same in-flight future; errors clear
   /// the cached future so subsequent retries can succeed.
@@ -57,6 +69,7 @@ class FindingsRepository {
           .map(FindingRecord.fromJson)
           .toList();
       await _local.seedIfNeeded(seeds);
+      _seeded = true;
       return const Success<void>(null);
     } catch (_) {
       return const Failure<void>(
@@ -67,6 +80,7 @@ class FindingsRepository {
   }
 
   Future<APIResult<List<FindingRecord>>> all({FindingStatus? status}) async {
+    await _ensureSeeded();
     try {
       return Success<List<FindingRecord>>(await _local.all(status: status));
     } catch (_) {
@@ -78,6 +92,7 @@ class FindingsRepository {
   }
 
   Future<APIResult<List<FindingRecord>>> forPart(String partId) async {
+    await _ensureSeeded();
     try {
       return Success<List<FindingRecord>>(await _local.forPart(partId));
     } catch (_) {
@@ -89,6 +104,7 @@ class FindingsRepository {
   }
 
   Future<APIResult<Map<String, int>>> openCountsByPart() async {
+    await _ensureSeeded();
     try {
       return Success<Map<String, int>>(await _local.openCountsByPart());
     } catch (_) {

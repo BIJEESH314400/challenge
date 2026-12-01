@@ -253,8 +253,31 @@ void main() {
       expect(seeded, hasLength(5));
     });
 
+    test('fresh install: the first read (e.g. Home\'s open count) already '
+        'includes the sample findings', () async {
+      // Nothing has called seedIfNeeded() (the 3D Inspector was never opened).
+      final Map<String, int> counts =
+          (await repository.openCountsByPart() as Success<Map<String, int>>).model;
+      final int expectedOpen = (jsonDecode(sampleFindingsJson)['findings'] as List)
+          .where((f) => (f as Map)['status'] == 'open')
+          .length;
+      expect(expectedOpen, greaterThan(0));
+      expect(counts.values.fold<int>(0, (a, b) => a + b), expectedOpen);
+      // Repeated reads don't add them twice.
+      final all1 = (await repository.all() as Success<List<FindingRecord>>).model;
+      final all2 = (await repository.all() as Success<List<FindingRecord>>).model;
+      expect(all2.length, all1.length);
+    });
+
     test('CRUD: create validates, trims, persists, queries, counts, and toggles',
         () async {
+      // CRUD on an empty database: reads load the sample findings first, so
+      // use a repository without any.
+      final FindingsRepository repository = FindingsRepository(
+        dataSource,
+        bundle: FakeBundle(_noSampleFindings),
+        clock: () => DateTime(2026, 11, 28, 9, 30),
+      );
       // Blank / whitespace descriptions are rejected without hitting DB.
       final APIResult<FindingRecord> emptyRes = await repository.create(
         part: _crane,
@@ -503,9 +526,11 @@ void main() {
           Directory.systemTemp.createTempSync('marineinspect_findings_ui_');
       await databaseFactory.setDatabasesPath(tempDir.path);
       appDb = AppDatabase();
+      // These widget tests start from an empty database: reads load the
+      // sample findings first, so give them none.
       repository = FindingsRepository(
         SqfliteFindingsDataSource(appDb),
-        bundle: FakeBundle(sampleFindingsJson),
+        bundle: FakeBundle(_noSampleFindings),
         clock: () => DateTime(2026, 11, 28, 10, 42),
       );
     });
@@ -893,3 +918,6 @@ void main() {
     });
   });
 }
+
+/// A sample-findings asset with no findings (tests that need an empty DB).
+const String _noSampleFindings = '{"findings": []}';
