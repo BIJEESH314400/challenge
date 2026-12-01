@@ -1,5 +1,6 @@
 import 'package:challenge/Module/PartRecord/Repository/inspection_local_data_source.dart';
 import 'package:challenge/Module/PartRecord/Repository/inspection_repository.dart';
+import 'package:challenge/Module/PartRecord/View/RecordInspectionScreen.dart';
 import 'package:challenge/Module/PartRecord/bloc/record_inspection_cubit.dart';
 import 'package:challenge/Module/PartRecord/model/inspection_record_model.dart';
 import 'package:challenge/Module/ShipInspector/model/part_catalog.dart';
@@ -8,6 +9,7 @@ import 'package:challenge/core/model/user_model.dart';
 import 'package:challenge/core/network/results.dart';
 import 'package:challenge/core/services/photo_service.dart';
 import 'package:challenge/core/services/session_service.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/fakes.dart';
@@ -118,6 +120,53 @@ void main() {
     expect(r.checkedCount, 1);
     expect(r.inspectorName, 'Arjun Menon');
     expect(r.createdAt, fixedNow);
+  });
+
+  group('checklist on the Record Inspection screen', () {
+    test('starts with the ticks made on the info sheet, in checklist order', () {
+      final cubit = build(ticks: {'Inspect hook latch': true});
+      expect(cubit.state.checklist.keys.toList(), crane.checklist);
+      expect(cubit.state.checklist['Inspect hook latch'], isTrue);
+      expect(cubit.state.checkedCount, 1);
+    });
+
+    test('can be changed before saving and is saved exactly as shown', () async {
+      final cubit = build(ticks: {'Check wire rope wear': true})
+        ..toggleCheck('Verify limit switches')
+        ..toggleCheck('Check wire rope wear')
+        ..selectStatus(InspectionStatus.pass);
+      expect(cubit.state.checkedCount, 1);
+      await cubit.save();
+      expect(db.rows.single.checklist, {
+        'Check wire rope wear': false,
+        'Inspect hook latch': false,
+        'Verify limit switches': true,
+      });
+      // Locked after saving.
+      cubit.toggleCheck('Inspect hook latch');
+      expect(cubit.state.checklist['Inspect hook latch'], isFalse);
+    });
+
+    testWidgets('screen shows the ticked items and the count', (tester) async {
+      final cubit = build(ticks: {
+        'Check wire rope wear': true,
+        'Inspect hook latch': true,
+      });
+      await tester.pumpWidget(MaterialApp(
+        home: RecordInspectionScreen(part: crane, cubit: cubit),
+      ));
+      expect(find.text('Checklist'), findsOneWidget);
+      expect(find.text('2/3 checked'), findsOneWidget);
+      for (final String item in crane.checklist) {
+        expect(find.text(item), findsOneWidget);
+      }
+      final checks = tester.widgetList<Checkbox>(find.byType(Checkbox)).map((c) => c.value).toList();
+      expect(checks, [true, true, false]);
+
+      await tester.tap(find.text('Verify limit switches'));
+      await tester.pump();
+      expect(find.text('3/3 checked'), findsOneWidget);
+    });
   });
 
   test('second save is ignored (no duplicate records)', () async {

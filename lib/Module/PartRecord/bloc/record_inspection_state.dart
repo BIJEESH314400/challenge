@@ -20,6 +20,11 @@ class RecordInspectionState extends Equatable {
   /// One-off message (photo permission denied, save failed...).
   final String? message;
 
+  /// Checklist item text -> ticked, in the part's checklist order. Starts
+  /// with the ticks made on the info sheet; can be changed here before
+  /// saving, and is saved exactly as shown.
+  final Map<String, bool> checklist;
+
   const RecordInspectionState({
     this.status,
     this.note = '',
@@ -29,7 +34,10 @@ class RecordInspectionState extends Equatable {
     this.saved,
     this.showValidation = false,
     this.message,
+    this.checklist = const {},
   });
+
+  int get checkedCount => checklist.values.where((bool v) => v).length;
 
   /// Rules: a result is required; Fail / Needs Attention need a note
   /// explaining the problem. A photo is optional.
@@ -58,6 +66,7 @@ class RecordInspectionState extends Equatable {
     bool? showValidation,
     String? message,
     bool clearMessage = false,
+    Map<String, bool>? checklist,
   }) {
     return RecordInspectionState(
       status: status ?? this.status,
@@ -68,12 +77,13 @@ class RecordInspectionState extends Equatable {
       saved: saved ?? this.saved,
       showValidation: showValidation ?? this.showValidation,
       message: clearMessage ? null : (message ?? this.message),
+      checklist: checklist ?? this.checklist,
     );
   }
 
   @override
   List<Object?> get props => [
         status, note, photoPath, isPickingPhoto, isSaving, saved,
-        showValidation, message,
+        showValidation, message, checklist,
       ];
 }

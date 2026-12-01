@@ -25,11 +25,14 @@ class RecordInspectionCubit extends Cubit<RecordInspectionState> {
         _photos = photoService ?? getIt<PhotoService>(),
         _session = session ?? getIt<SessionService>(),
         _clock = clock ?? DateTime.now,
-        super(const RecordInspectionState());
+        super(RecordInspectionState(checklist: {
+          for (final String item in part.checklist) item: checklist[item] ?? false,
+        }));
 
   final PartInfo part;
 
-  /// Checklist ticks from the info sheet (item text -> ticked).
+  /// Checklist ticks from the info sheet (item text -> ticked). The form's
+  /// live ticks are in [RecordInspectionState.checklist].
   final Map<String, bool> checklist;
 
   final InspectionRepository _repository;
@@ -46,6 +49,16 @@ class RecordInspectionCubit extends Cubit<RecordInspectionState> {
       emit(state.copyWith(status: status));
 
   void updateNote(String note) => emit(state.copyWith(note: note));
+
+  /// Tick / untick a checklist item (not after saving).
+  void toggleCheck(String item) {
+    if (state.isSaving || state.saved != null) return;
+    if (!state.checklist.containsKey(item)) return;
+    emit(state.copyWith(checklist: {
+      ...state.checklist,
+      item: !(state.checklist[item] ?? false),
+    }));
+  }
 
   Future<void> pickPhoto(PhotoSource source) async {
     if (state.isPickingPhoto) return;
@@ -85,7 +98,7 @@ class RecordInspectionCubit extends Cubit<RecordInspectionState> {
       status: state.status!,
       note: state.note.trim(),
       photoPath: state.photoPath,
-      checklist: {for (final item in part.checklist) item: checklist[item] ?? false},
+      checklist: Map<String, bool>.of(state.checklist),
       inspectorId: user?.id ?? '',
       inspectorName: user?.name ?? 'Unknown inspector',
       createdAt: now,

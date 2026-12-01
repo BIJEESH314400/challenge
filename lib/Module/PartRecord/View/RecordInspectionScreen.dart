@@ -118,6 +118,14 @@ class _RecordViewState extends State<_RecordView> {
                 onSelected: locked ? (_) {} : cubit.selectStatus,
               ),
               const SizedBox(height: 20),
+              if (state.checklist.isNotEmpty) ...[
+                _ChecklistCard(
+                  items: state.checklist,
+                  checked: state.checkedCount,
+                  onToggle: locked ? null : cubit.toggleCheck,
+                ),
+                const SizedBox(height: 20),
+              ],
               const _SectionTitle('Inspection Notes'),
               TextField(
                 key: const Key('note_field'),
@@ -185,6 +193,99 @@ class _RecordViewState extends State<_RecordView> {
           ),
         );
       },
+    );
+  }
+}
+
+/// The checklist ticked on the part's info sheet, shown here so the
+/// inspector can see (and still change) what will be saved with the record.
+class _ChecklistCard extends StatelessWidget {
+  const _ChecklistCard({
+    required this.items,
+    required this.checked,
+    required this.onToggle,
+  });
+
+  final Map<String, bool> items;
+  final int checked;
+  final ValueChanged<String>? onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool all = checked == items.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const Expanded(child: _SectionTitle('Checklist')),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Container(
+                key: const Key('checklist_count'),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                decoration: BoxDecoration(
+                  color: (all ? AppColors.pass : scheme.primary).withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '$checked/${items.length} checked',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: all ? AppColors.pass : scheme.primary,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: scheme.outlineVariant),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (final MapEntry<String, bool> e in items.entries) ...[
+                if (e.key != items.keys.first)
+                  Divider(height: 1, color: scheme.outlineVariant),
+                InkWell(
+                  onTap: onToggle == null ? null : () => onToggle!(e.key),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Row(
+                        children: [
+                          Checkbox(
+                            value: e.value,
+                            onChanged: onToggle == null ? null : (_) => onToggle!(e.key),
+                          ),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              child: Text(
+                                e.key,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  color: scheme.onSurface,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
