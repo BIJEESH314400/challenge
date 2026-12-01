@@ -107,7 +107,19 @@ class _ShipInspectorScreenState extends State<_ShipInspectorView> {
         getIt<LocalAssetServer>(),
       ),
     )..add(const InspectorStarted());
+    // Badges and "N Open Findings" follow changes made on any screen
+    // (Home > Open Findings, Review, voice, this screen's sheets).
+    _findingsRepo = getIt.isRegistered<FindingsRepository>()
+        ? getIt<FindingsRepository>()
+        : null;
+    _findingsRepo?.changes.addListener(_onFindingsChanged);
     _startViewer();
+  }
+
+  FindingsRepository? _findingsRepo;
+
+  void _onFindingsChanged() {
+    if (mounted) _bloc.add(const FindingsRefreshRequested());
   }
 
   /// Starts the local asset server (once) and opens the viewer page.
@@ -135,6 +147,7 @@ class _ShipInspectorScreenState extends State<_ShipInspectorView> {
 
   @override
   void dispose() {
+    _findingsRepo?.changes.removeListener(_onFindingsChanged);
     _speechOutput()?.stop();
     _bloc.close();
     super.dispose();

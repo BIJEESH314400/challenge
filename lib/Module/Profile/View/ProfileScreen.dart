@@ -11,6 +11,7 @@ import '../../../core/utils/appColor/appColor.dart';
 import '../../../core/utils/dependencyInjection/api_service_launcher.dart';
 import '../../../theme/ThemeCubit.dart';
 import '../../../theme/theme_state.dart';
+import '../../MainShell/bloc/main_shell_cubit.dart';
 import '../bloc/profile_cubit.dart';
 import '../bloc/profile_state.dart';
 import 'widgets/about_sheet.dart';
@@ -23,14 +24,34 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Widget profile = BlocListener<ProfileCubit, ProfileState>(
+      listenWhen: (p, c) => !p.loggedOut && c.loggedOut,
+      listener: (context, state) => AppNavigation.toLogin(),
+      child: const _ProfileView(),
+    );
     return BlocProvider(
       create: (_) => ProfileCubit()..loadStats(),
-      child: BlocListener<ProfileCubit, ProfileState>(
-        listenWhen: (p, c) => !p.loggedOut && c.loggedOut,
-        listener: (context, state) => AppNavigation.toLogin(),
-        child: const _ProfileView(),
-      ),
+      // The Profile tab stays alive in the background: reload "Inspections
+      // done" / "Findings raised" every time it is opened, so inspections
+      // and findings saved on other tabs are counted.
+      child: _hasShell(context)
+          ? BlocListener<MainShellCubit, MainTab>(
+              listenWhen: (p, c) => p != c && c == MainTab.profile,
+              listener: (context, _) =>
+                  context.read<ProfileCubit>().loadStats(),
+              child: profile,
+            )
+          : profile,
     );
+  }
+}
+
+bool _hasShell(BuildContext context) {
+  try {
+    BlocProvider.of<MainShellCubit>(context);
+    return true;
+  } on Object {
+    return false;
   }
 }
 

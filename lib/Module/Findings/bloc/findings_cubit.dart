@@ -10,9 +10,26 @@ import 'findings_state.dart';
 class FindingsCubit extends Cubit<FindingsState> {
   FindingsCubit({FindingsRepository? repository})
       : _repository = repository ?? getIt<FindingsRepository>(),
-        super(const FindingsState());
+        super(const FindingsState()) {
+    _repository.changes.addListener(_onRepositoryChanged);
+  }
 
   final FindingsRepository _repository;
+
+  /// A finding changed on another screen (e.g. added in the 3D Inspector):
+  /// reload, unless the list hasn't loaded yet or the change is our own
+  /// Resolve / Reopen (that one already updates the list below).
+  void _onRepositoryChanged() {
+    if (isClosed || state.status != FindingsStatus.loaded) return;
+    if (state.toggling.isNotEmpty) return;
+    refresh();
+  }
+
+  @override
+  Future<void> close() {
+    _repository.changes.removeListener(_onRepositoryChanged);
+    return super.close();
+  }
 
   Future<void> load() async {
     if (state.status == FindingsStatus.initial ||

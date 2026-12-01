@@ -5,6 +5,7 @@ import '../../../core/model/user_model.dart';
 import '../../../core/network/results.dart';
 import '../../../core/services/session_service.dart';
 import '../../../core/utils/dependencyInjection/api_service_launcher.dart';
+import '../../Findings/Repository/findings_repository.dart';
 import '../Repository/home_repository.dart';
 import '../model/dashboard_model.dart';
 
@@ -14,9 +15,29 @@ class HomeCubit extends Cubit<APIState> {
   HomeCubit({HomeRepository? repository, SessionService? session})
       : _repository = repository ?? getIt<HomeRepository>(),
         user = (session ?? getIt<SessionService>()).currentUser,
-        super(ApiInitial());
+        super(ApiInitial()) {
+    _findings = getIt.isRegistered<FindingsRepository>()
+        ? getIt<FindingsRepository>()
+        : null;
+    _findings?.changes.addListener(_onFindingsChanged);
+  }
 
   final HomeRepository _repository;
+
+  /// Open findings / Pending must follow changes made on other tabs
+  /// (the Home tab stays alive in the background).
+  FindingsRepository? _findings;
+
+  void _onFindingsChanged() {
+    if (isClosed || state is! ApiSuccess) return;
+    refresh();
+  }
+
+  @override
+  Future<void> close() {
+    _findings?.changes.removeListener(_onFindingsChanged);
+    return super.close();
+  }
 
   /// Logged-in user for the header (doesn't change while on Home).
   final UserModel? user;

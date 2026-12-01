@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/network/results.dart';
@@ -24,6 +25,12 @@ class FindingsRepository {
   final DateTime Function() _clock;
 
   Future<APIResult<void>>? _inFlightSeed;
+
+  /// Goes up by one after every change a user makes (finding added,
+  /// resolved or reopened). Screens that show finding counts (3D Inspector
+  /// badges, Home stats, the findings list) listen to it and refresh, so
+  /// a change made on one screen is never left stale on another.
+  final ValueNotifier<int> changes = ValueNotifier<int>(0);
 
   /// True once the sample findings are in the database (this app run).
   bool _seeded = false;
@@ -150,6 +157,7 @@ class FindingsRepository {
 
     try {
       await _local.insert(record);
+      changes.value++;
       return Success<FindingRecord>(record);
     } catch (_) {
       return const Failure<FindingRecord>(
@@ -180,6 +188,7 @@ class FindingsRepository {
           : FindingStatus.open;
       final FindingRecord updated =
           await _local.updateStatus(findingId, nextStatus);
+      changes.value++;
       return Success<FindingRecord>(updated);
     } catch (_) {
       return const Failure<FindingRecord>(
